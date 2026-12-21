@@ -8,6 +8,9 @@ public static class AppRoutes
     // View Routes (UI)
     public const string Home = "/";
     public const string Dashboard = "/dashboard";
+    public const string Login = "/login";
+    public const string ForgotPassword = "/forgot-password";
+    public const string VerifyOtp = "/verify-otp";
     public const string BrfList = "/brf";
     public const string BrfCreate = "/brf/new";
     public const string BrfDetail = "/brf/{Id:guid}";
@@ -20,6 +23,8 @@ public static class AppRoutes
     // Helper pembentuk URL dinamis
     public static string BrfDetailUrl(Guid id) => $"/brf/{id}";
     public static string BrfEditUrl(Guid id) => $"/brf/{id}/edit";
+    public static string VerifyOtpUrl(string email, string flow = "reset")
+        => $"/verify-otp?email={Uri.EscapeDataString(email)}&flow={Uri.EscapeDataString(flow)}";
     public static string BrfPdfApiUrl(Guid id) => $"/api/brf/{id}/pdf";
 
     // MVC API Controller Routes

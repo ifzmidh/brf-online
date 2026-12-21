@@ -8,6 +8,7 @@
             Description="Peran Anda saat ini tidak memiliki izin untuk membuka halaman atau melakukan tindakan ini."
             Class="rounded-xl border border-dashed bg-card/50">
     <Action>
+        <Button Variant="ButtonVariant.Outline" OnClick="@(() => Nav.NavigateTo(AppRoutes.Login))">Halaman Login</Button>
         <Button OnClick="GoHome">Kembali ke Beranda</Button>
     </Action>
 </EmptyState>

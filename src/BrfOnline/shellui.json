@@ -645,6 +645,13 @@
       "InstalledAt": "2026-12-21T03:12:43.2821095Z",
       "IsCustomized": false,
       "Hash": "a00c39cd09566814e70c2f1184db44f97229314500c1213fb4a10302a9d04949"
+    },
+    {
+      "Name": "input-otp",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T04:24:46.1970728Z",
+      "IsCustomized": false,
+      "Hash": "4cc26b0cb28f9f988a7a224072b8307ac21d2642c81ab6cbd8056a384ec84c9c"
     }
   ],
   "ProjectType": 3
