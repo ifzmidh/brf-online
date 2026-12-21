@@ -1,23 +1,22 @@
-using BrfOnline;
 using BrfOnline.Auth;
 using BrfOnline.Services;
 using BrfOnline.Services.Api;
+using BrfOnline.Views.Shared;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
-var builder = WebAssemblyHostBuilder.CreateDefault(args);
-builder.RootComponents.Add<App>("#app");
-builder.RootComponents.Add<HeadOutlet>("head::after");
+var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-builder.Services.AddScoped<SonnerService>();
-builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
+// MVC API Controllers + Interactive Server Razor Views (ShellUI)
+builder.Services.AddControllers();
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
 
-// Auth & Policy-based Authorization
-builder.Services.AddScoped<MockAuthenticationStateProvider>();
-builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<MockAuthenticationStateProvider>());
-builder.Services.AddAuthorizationCore(options =>
+// Authentication & Policy-based Authorization (shared across MVC Controllers & Views)
+builder.Services.AddAuthentication(MockAuthHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, MockAuthHandler>(MockAuthHandler.SchemeName, null);
+
+builder.Services.AddAuthorization(options =>
 {
     foreach (var permission in Permissions.All)
     {
@@ -31,7 +30,35 @@ builder.Services.AddAuthorizationCore(options =>
             ctx.User.HasClaim(Permissions.ClaimType, Permissions.BrfReadOwn)));
 });
 
-// API Client (Mock in-memory di Fase 1; HttpBrfApiClient ditambahkan di Fase 5)
-builder.Services.AddScoped<IBrfApiClient, MockBrfApiClient>();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped<MockAuthenticationStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<MockAuthenticationStateProvider>());
 
-await builder.Build().RunAsync();
+// Domain Store & Services
+builder.Services.AddSingleton<BrfStore>();
+builder.Services.AddScoped<IBrfApiClient, MockBrfApiClient>();
+builder.Services.AddScoped<SonnerService>();
+builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+// Map ASP.NET Core MVC Controllers (/api/*)
+app.MapControllers();
+
+// Map Interactive ShellUI Views
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+
+app.Run();

@@ -1,0 +1,31 @@
+namespace BrfOnline.Routing;
+
+/// <summary>
+/// Registri terpusat seluruh route View (UI) dan Endpoint MVC Controller (API).
+/// </summary>
+public static class AppRoutes
+{
+    // View Routes (UI)
+    public const string Home = "/";
+    public const string Dashboard = "/dashboard";
+    public const string BrfList = "/brf";
+    public const string BrfCreate = "/brf/new";
+    public const string BrfDetail = "/brf/{Id:guid}";
+    public const string BrfEdit = "/brf/{Id:guid}/edit";
+    public const string Ranking = "/ranking";
+    public const string AdminCriteria = "/admin/criteria";
+    public const string Forbidden = "/403";
+    public const string NotFound = "/not-found";
+
+    // Helper pembentuk URL dinamis
+    public static string BrfDetailUrl(Guid id) => $"/brf/{id}";
+    public static string BrfEditUrl(Guid id) => $"/brf/{id}/edit";
+    public static string BrfPdfApiUrl(Guid id) => $"/api/brf/{id}/pdf";
+
+    // MVC API Controller Routes
+    public const string ApiBrf = "api/brf";
+    public const string ApiScoring = "api/brf/{brfId:guid}/score";
+    public const string ApiCriteria = "api/criteria";
+    public const string ApiRanking = "api/ranking";
+    public const string ApiLookups = "api/lookups";
+}

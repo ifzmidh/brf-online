@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Components;
 using BrfOnline.Models;
 using BrfModel = BrfOnline.Models.Brf;
 
-namespace BrfOnline.Features.Brf;
+namespace BrfOnline.Views.Brf;
 
-public partial class BrfDetail
+public partial class Detail
 {
     [Parameter] public Guid Id { get; set; }
 

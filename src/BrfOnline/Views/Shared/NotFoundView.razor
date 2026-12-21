@@ -1,4 +1,5 @@
-﻿@page "/not-found"
+@namespace BrfOnline.Views.Shared
+@attribute [Route(AppRoutes.NotFound)]
 @inject NavigationManager Nav
 
 <PageTitle>Halaman Tidak Ditemukan - BRF Online</PageTitle>
@@ -12,5 +13,5 @@
 </EmptyState>
 
 @code {
-    private void GoHome() => Nav.NavigateTo("/");
+    private void GoHome() => Nav.NavigateTo(AppRoutes.Home);
 }

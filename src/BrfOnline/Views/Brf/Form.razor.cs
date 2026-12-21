@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using BrfOnline.Components.Models;
 using BrfOnline.Models;
+using BrfOnline.Routing;
 using BrfModel = BrfOnline.Models.Brf;
 using BrfOnline.Validation;
 
-namespace BrfOnline.Features.Brf;
+namespace BrfOnline.Views.Brf;
 
-public partial class BrfForm
+public partial class Form
 {
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private static readonly BrfDraftValidator DraftValidator = new();
@@ -354,7 +355,7 @@ public partial class BrfForm
         {
             _isDirty = false;
             Sonner.Success("Draft tersimpan", $"\"{res.Data.Title}\" berhasil disimpan.");
-            Nav.NavigateTo($"/brf/{res.Data.Id}");
+            Nav.NavigateTo(AppRoutes.BrfDetailUrl(res.Data.Id));
         }
         else
         {
@@ -394,7 +395,7 @@ public partial class BrfForm
         if (finRes.IsSuccess && finRes.Data is not null)
         {
             Sonner.Success("Dokumen difinalisasi", $"Nomor dokumen terbit: {finRes.Data.DocumentNumber}");
-            Nav.NavigateTo($"/brf/{finRes.Data.Id}");
+            Nav.NavigateTo(AppRoutes.BrfDetailUrl(finRes.Data.Id));
         }
         else
         {

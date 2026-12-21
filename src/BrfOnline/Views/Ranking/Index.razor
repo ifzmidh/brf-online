@@ -1,4 +1,4 @@
-@page "/ranking"
+@attribute [Route(AppRoutes.Ranking)]
 @attribute [Authorize(Policy = Permissions.RankingRead)]
 @using System.Text
 @inject IBrfApiClient ApiClient
@@ -104,7 +104,7 @@
                 <TableBody>
                     @foreach (var item in _items)
                     {
-                        <TableRow @key="item.BrfId" Class="cursor-pointer" @onclick="@(() => Nav.NavigateTo($"/brf/{item.BrfId}"))">
+                        <TableRow @key="item.BrfId" Class="cursor-pointer" @onclick="@(() => Nav.NavigateTo(AppRoutes.BrfDetailUrl(item.BrfId)))">
                             <TableCell Class="text-center">
                                 <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
                                     @item.Rank

@@ -1,4 +1,4 @@
-@page "/admin/criteria"
+@attribute [Route(AppRoutes.AdminCriteria)]
 @attribute [Authorize(Policy = Permissions.CriteriaManage)]
 @inject IBrfApiClient ApiClient
 @inject SonnerService Sonner

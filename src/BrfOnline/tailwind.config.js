@@ -2,7 +2,7 @@
 module.exports = {
   content: [
     './Components/**/*.{razor,html,cshtml}',
-    './Pages/**/*.{razor,html,cshtml}',
+    './Views/**/*.{razor,html,cshtml}',
   ],
   darkMode: 'class',
   plugins: [],

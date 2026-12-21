@@ -167,7 +167,7 @@ else
 }
 
 @code {
-    [Parameter, EditorRequired] public Brf Brf { get; set; } = default!;
+    [Parameter, EditorRequired] public BrfOnline.Models.Brf Brf { get; set; } = default!;
     [Parameter] public EventCallback<BrfScore> OnScoreSaved { get; set; }
 
     private List<ScoreCriterion> _allCriteria = [];

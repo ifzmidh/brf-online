@@ -3,7 +3,7 @@ using BrfOnline.Services.Scoring;
 
 namespace BrfOnline.Services.Api;
 
-public sealed partial class MockBrfApiClient
+public sealed partial class BrfStore
 {
     private static LookupData CreateFallbackLookups() => new()
     {

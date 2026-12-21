@@ -1,4 +1,5 @@
-@page "/403"
+@namespace BrfOnline.Views.Shared
+@attribute [Route(AppRoutes.Forbidden)]
 @inject NavigationManager Nav
 
 <PageTitle>Akses Ditolak - BRF Online</PageTitle>
@@ -12,5 +13,5 @@
 </EmptyState>
 
 @code {
-    private void GoHome() => Nav.NavigateTo("/");
+    private void GoHome() => Nav.NavigateTo(AppRoutes.Home);
 }

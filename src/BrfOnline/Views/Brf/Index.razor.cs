@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Components.Authorization;
 using BrfOnline.Models;
 using BrfModel = BrfOnline.Models.Brf;
 
-namespace BrfOnline.Features.Brf;
+namespace BrfOnline.Views.Brf;
 
-public partial class BrfList
+public partial class Index
 {
     private static readonly BrfStatus[] StatusValues = Enum.GetValues<BrfStatus>();
 

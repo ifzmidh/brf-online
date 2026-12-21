@@ -1,0 +1,90 @@
+using BrfOnline.Auth;
+using BrfOnline.Controllers;
+using BrfOnline.Models;
+using BrfOnline.Services.Api;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace BrfOnline.Tests;
+
+public class MvcControllerTests
+{
+    private static TController WithUser<TController>(TController controller, string userId)
+        where TController : ControllerBase
+    {
+        var user = MockUsers.FindById(userId);
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = MockUsers.BuildPrincipal(user)
+            }
+        };
+        return controller;
+    }
+
+    [Fact]
+    public void BrfController_GetAll_FiltersByAuthenticatedUser_AndCreateReturns201()
+    {
+        var store = new BrfStore();
+        var controller = WithUser(new BrfController(store), "pemohon-prod");
+
+        var listResult = Assert.IsType<OkObjectResult>(controller.GetAll(new BrfListQuery { PageSize = 50 }));
+        var paged = Assert.IsType<PagedResult<Brf>>(listResult.Value);
+        Assert.All(paged.Items, b => Assert.Equal("Andi Wijaya", b.FilledBy));
+
+        var createResult = Assert.IsType<ObjectResult>(controller.Create(new Brf { Title = "Usulan via MVC Controller" }));
+        Assert.Equal(StatusCodes.Status201Created, createResult.StatusCode);
+        var created = Assert.IsType<Brf>(createResult.Value);
+        Assert.Equal(BrfStatus.Draft, created.Status);
+
+        var deleteResult = controller.Delete(created.Id);
+        Assert.IsType<NoContentResult>(deleteResult);
+    }
+
+    [Fact]
+    public async Task BrfController_ExportPdf_ReturnsFileContentResult()
+    {
+        var store = new BrfStore();
+        var controller = WithUser(new BrfController(store), "bs-rina");
+
+        var scoredId = Guid.Parse("11111111-1111-1111-1111-111111111101");
+        var actionResult = await controller.ExportPdf(scoredId, CancellationToken.None);
+
+        var fileResult = Assert.IsType<FileContentResult>(actionResult);
+        Assert.Equal("application/pdf", fileResult.ContentType);
+        Assert.EndsWith(".pdf", fileResult.FileDownloadName);
+        Assert.NotEmpty(fileResult.FileContents);
+    }
+
+    [Fact]
+    public void ScoringCriteriaAndRankingControllers_WorkEndToEnd()
+    {
+        var store = new BrfStore();
+        var criteriaCtrl = WithUser(new CriteriaController(store), "admin-1");
+        var criteriaRes = Assert.IsType<OkObjectResult>(criteriaCtrl.GetCriteria());
+        var criteria = Assert.IsType<List<ScoreCriterion>>(criteriaRes.Value);
+        Assert.NotEmpty(criteria);
+
+        var scoringCtrl = WithUser(new ScoringController(store), "bs-rina");
+        var reviewedId = Guid.Parse("11111111-1111-1111-1111-111111111102");
+        var saveRes = Assert.IsType<OkObjectResult>(scoringCtrl.SaveScore(reviewedId, new BrfScore
+        {
+            Entries = criteria.Select(c => new ScoreEntry
+            {
+                CriterionId = c.Id,
+                CriterionName = c.Name,
+                Weight = c.Weight,
+                MaxValue = 5,
+                Value = 5
+            }).ToList()
+        }));
+        var savedScore = Assert.IsType<BrfScore>(saveRes.Value);
+        Assert.Equal(100m, savedScore.TotalScore);
+
+        var rankingCtrl = WithUser(new RankingController(store), "bs-rina");
+        var rankRes = Assert.IsType<OkObjectResult>(rankingCtrl.GetRanking(new RankingQuery()));
+        var ranking = Assert.IsType<List<RankingItem>>(rankRes.Value);
+        Assert.Equal(reviewedId, ranking[0].BrfId);
+    }
+}

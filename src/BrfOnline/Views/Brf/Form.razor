@@ -1,5 +1,5 @@
-@page "/brf/new"
-@page "/brf/{Id:guid}/edit"
+@attribute [Route(AppRoutes.BrfCreate)]
+@attribute [Route(AppRoutes.BrfEdit)]
 @implements IDisposable
 @attribute [Authorize(Policy = Permissions.BrfCreate)]
 @inject IBrfApiClient ApiClient
@@ -20,7 +20,7 @@
             </p>
         </div>
         <div class="flex items-center gap-2">
-            <Button Variant="ButtonVariant.Outline" OnClick="@(() => Nav.NavigateTo("/brf"))">Kembali</Button>
+            <Button Variant="ButtonVariant.Outline" OnClick="@(() => Nav.NavigateTo(AppRoutes.BrfList))">Kembali</Button>
             <Button Variant="ButtonVariant.Secondary" IsLoading="_saving" OnClick="SaveDraftAsync">
                 Simpan Draft
             </Button>

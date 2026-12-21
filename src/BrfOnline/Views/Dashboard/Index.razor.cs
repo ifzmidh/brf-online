@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using BrfOnline.Auth;
 using BrfOnline.Models;
+using BrfOnline.Routing;
+using BrfModel = BrfOnline.Models.Brf;
 
-namespace BrfOnline.Pages;
+namespace BrfOnline.Views.Dashboard;
 
-public partial class Home
+public partial class Index
 {
     private bool _loading = true;
     private string? _error;
-    private List<Brf> _topBrfs = [];
+    private List<BrfModel> _topBrfs = [];
     private List<DashboardStat> _stats = [];
     private List<string> _updates = [];
 
@@ -78,7 +80,7 @@ public partial class Home
         _loading = false;
     }
 
-    private void BuildDashboardData(List<Brf> brfs)
+    private void BuildDashboardData(List<BrfModel> brfs)
     {
         var drafts = 0;
         var finals = 0;
@@ -86,7 +88,7 @@ public partial class Home
         var scored = 0;
         decimal scoreSum = 0;
         var scoreCount = 0;
-        Brf? latest = null;
+        BrfModel? latest = null;
 
         foreach (var item in brfs)
         {
@@ -181,8 +183,8 @@ public partial class Home
             : brfs.Take(5).ToList();
     }
 
-    private void NavigateToCreateBrf() => Nav.NavigateTo("/brf/new");
-    private void NavigateToBrfList() => Nav.NavigateTo("/brf");
+    private void NavigateToCreateBrf() => Nav.NavigateTo(AppRoutes.BrfCreate);
+    private void NavigateToBrfList() => Nav.NavigateTo(AppRoutes.BrfList);
 
     public void Dispose()
     {

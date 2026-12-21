@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace BrfOnline.Auth;
 
 public sealed record MockUser(
@@ -62,4 +64,30 @@ public static class MockUsers
 
     public static MockUser FindById(string? id)
         => All.FirstOrDefault(u => u.Id == id) ?? Default;
+
+    public static MockUser FromPrincipal(ClaimsPrincipal? principal)
+    {
+        var userId = principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return FindById(userId);
+    }
+
+    public static ClaimsPrincipal BuildPrincipal(MockUser user)
+    {
+        var claims = new List<Claim>(6 + user.Permissions.Length)
+        {
+            new(ClaimTypes.NameIdentifier, user.Id),
+            new(ClaimTypes.Name, user.Name),
+            new(ClaimTypes.Email, user.Email),
+            new(ClaimTypes.Role, user.Role),
+            new("department_id", user.DepartmentId),
+            new("department_name", user.DepartmentName)
+        };
+
+        foreach (var permission in user.Permissions)
+        {
+            claims.Add(new Claim(Permissions.ClaimType, permission));
+        }
+
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "MockAuth"));
+    }
 }

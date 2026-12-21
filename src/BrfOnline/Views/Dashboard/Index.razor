@@ -1,5 +1,5 @@
-@page "/"
-@page "/dashboard"
+@attribute [Route(AppRoutes.Home)]
+@attribute [Route(AppRoutes.Dashboard)]
 @implements IDisposable
 @inject IBrfApiClient ApiClient
 @inject NavigationManager Nav
@@ -76,7 +76,7 @@
                         <div class="space-y-2">
                             @foreach (var item in _topBrfs)
                             {
-                                <a @key="item.Id" href="@($"/brf/{item.Id}")" class="flex items-start justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/40">
+                                <a @key="item.Id" href="@AppRoutes.BrfDetailUrl(item.Id)" class="flex items-start justify-between gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/40">
                                     <div class="min-w-0">
                                         <span class="block truncate text-sm font-medium hover:text-primary">@item.Title</span>
                                         <span class="mt-1 block text-xs text-muted-foreground">@item.Department • @item.FillDate.ToString("dd MMM yyyy")</span>
