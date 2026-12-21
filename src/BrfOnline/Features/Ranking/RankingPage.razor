@@ -4,7 +4,7 @@
 @inject IBrfApiClient ApiClient
 @inject NavigationManager Nav
 @inject IJSRuntime JS
-@inject ToastService ToastService
+@inject SonnerService Sonner
 
 <PageTitle>Ranking BRF - BRF Online</PageTitle>
 
@@ -16,8 +16,8 @@
                 Peringkat dokumen BRF berstatus Scored berdasarkan total skor tertinggi.
             </p>
         </div>
-        <Button Variant="outline" Disabled="@(_items.Count == 0)" OnClick="ExportCsvAsync">
-            <Icon Name="download" Size="sm" />
+        <Button Variant="ButtonVariant.Outline" Class="gap-1.5" Disabled="@(_items.Count == 0)" OnClick="ExportCsvAsync">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
             <span>Ekspor CSV</span>
         </Button>
     </div>
@@ -26,31 +26,35 @@
     <Card>
         <CardContent Class="pt-6">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Select Value="@_yearFilter" ValueChanged="OnYearChanged" Placeholder="Semua Tahun Target">
+                <Select Value="@_yearFilter" ValueChanged="OnYearChanged">
+                    <option value="">Semua Tahun Target</option>
                     @foreach (var y in TargetYears)
                     {
-                        <SelectItem @key="y" Value="@y" Label="@y" />
+                        <option @key="y" value="@y">@y</option>
                     }
                 </Select>
 
-                <Select Value="@_quarterFilter" ValueChanged="OnQuarterChanged" Placeholder="Semua Quarter">
-                    <SelectItem Value="1" Label="Q1" />
-                    <SelectItem Value="2" Label="Q2" />
-                    <SelectItem Value="3" Label="Q3" />
-                    <SelectItem Value="4" Label="Q4" />
+                <Select Value="@_quarterFilter" ValueChanged="OnQuarterChanged">
+                    <option value="">Semua Quarter</option>
+                    <option value="1">Q1</option>
+                    <option value="2">Q2</option>
+                    <option value="3">Q3</option>
+                    <option value="4">Q4</option>
                 </Select>
 
-                <Select Value="@_query.DepartmentId" ValueChanged="OnDepartmentChanged" Placeholder="Semua Departemen">
+                <Select Value="@_query.DepartmentId" ValueChanged="OnDepartmentChanged">
+                    <option value="">Semua Departemen</option>
                     @foreach (var dept in _lookups.Departments)
                     {
-                        <SelectItem @key="dept.Id" Value="@dept.Id" Label="@dept.Name" />
+                        <option @key="dept.Id" value="@dept.Id">@dept.Name</option>
                     }
                 </Select>
 
-                <Select Value="@_query.RequestType" ValueChanged="OnRequestTypeChanged" Placeholder="Semua Jenis">
+                <Select Value="@_query.RequestType" ValueChanged="OnRequestTypeChanged">
+                    <option value="">Semua Jenis</option>
                     @foreach (var rt in _lookups.RequestTypes)
                     {
-                        <SelectItem @key="rt" Value="@rt" Label="@rt" />
+                        <option @key="rt" value="@rt">@rt</option>
                     }
                 </Select>
             </div>
@@ -70,74 +74,72 @@
     }
     else if (!string.IsNullOrWhiteSpace(_error))
     {
-        <Alert Variant="destructive" IconName="alert-circle">
-            <AlertTitle>Gagal memuat ranking</AlertTitle>
-            <AlertDescription>
-                <p>@_error</p>
-                <Button Variant="outline" Size="sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
-            </AlertDescription>
+        <Alert Variant="AlertVariant.Destructive" Title="Gagal memuat ranking">
+            <p>@_error</p>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
         </Alert>
     }
     else if (_items.Count == 0)
     {
-        <EmptyState IconName="award"
-                    Title="Belum ada data ranking"
-                    Description="Hanya dokumen BRF berstatus Scored yang masuk ke dalam ranking." />
+        <EmptyState Title="Belum ada data ranking"
+                    Description="Hanya dokumen BRF berstatus Scored yang masuk ke dalam ranking."
+                    Class="rounded-xl border border-dashed bg-card/50" />
     }
     else
     {
-        <Table StickyHeader="true">
-            <Header>
-                <tr>
-                    <th class="h-10 px-4 text-center font-medium text-muted-foreground">Peringkat</th>
-                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">No. Dokumen</th>
-                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Usulan</th>
-                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Departemen</th>
-                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Jenis</th>
-                    <th class="h-10 min-w-36 px-4 text-left font-medium text-muted-foreground">Skor</th>
-                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Target</th>
-                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Kategori</th>
-                </tr>
-            </Header>
-            <ChildContent>
-                @foreach (var item in _items)
-                {
-                    <tr @key="item.BrfId" class="cursor-pointer" @onclick="@(() => Nav.NavigateTo($"/brf/{item.BrfId}"))">
-                        <td class="p-4 text-center">
-                            <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
-                                @item.Rank
-                            </span>
-                        </td>
-                        <td class="p-4 font-mono text-xs whitespace-nowrap">@(item.DocumentNumber ?? "-")</td>
-                        <td class="p-4 font-medium text-foreground hover:text-primary">@item.Title</td>
-                        <td class="p-4 text-xs whitespace-nowrap">@item.Department</td>
-                        <td class="p-4 text-xs whitespace-nowrap">@item.RequestType</td>
-                        <td class="p-4">
-                            <div class="flex items-center gap-2">
-                                <Progress Value="@((double)item.TotalScore)"
-                                          Size="sm"
-                                          Variant="@(item.TotalScore >= 70 ? "success" : "default")"
-                                          Class="w-20" />
-                                <span class="font-mono text-xs font-semibold">@item.TotalScore.ToString("0.##")</span>
-                            </div>
-                        </td>
-                        <td class="p-4 text-xs whitespace-nowrap">
-                            @(item.TargetQuarter.HasValue ? $"Q{item.TargetQuarter} {item.TargetYear}" : "-")
-                        </td>
-                        <td class="p-4 text-xs">
-                            @if (!string.IsNullOrWhiteSpace(item.Category))
-                            {
-                                <Badge Variant="outline" Size="sm">@item.Category</Badge>
-                            }
-                            else
-                            {
-                                <span>-</span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </ChildContent>
-        </Table>
+        <Card Class="overflow-hidden">
+            <Table>
+                <TableHeader Class="bg-muted/40">
+                    <TableRow Class="hover:bg-transparent">
+                        <TableHead Class="text-center">Peringkat</TableHead>
+                        <TableHead>No. Dokumen</TableHead>
+                        <TableHead>Usulan</TableHead>
+                        <TableHead>Departemen</TableHead>
+                        <TableHead>Jenis</TableHead>
+                        <TableHead Class="min-w-36">Skor</TableHead>
+                        <TableHead>Target</TableHead>
+                        <TableHead>Kategori</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    @foreach (var item in _items)
+                    {
+                        <TableRow @key="item.BrfId" Class="cursor-pointer" @onclick="@(() => Nav.NavigateTo($"/brf/{item.BrfId}"))">
+                            <TableCell Class="text-center">
+                                <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+                                    @item.Rank
+                                </span>
+                            </TableCell>
+                            <TableCell Class="font-mono text-xs whitespace-nowrap">@(item.DocumentNumber ?? "-")</TableCell>
+                            <TableCell Class="font-medium text-foreground hover:text-primary">@item.Title</TableCell>
+                            <TableCell Class="text-xs whitespace-nowrap">@item.Department</TableCell>
+                            <TableCell Class="text-xs whitespace-nowrap">@item.RequestType</TableCell>
+                            <TableCell>
+                                <div class="flex items-center gap-2">
+                                    <Progress Value="@((int)Math.Round(item.TotalScore))"
+                                              Height="0.375rem"
+                                              Class="w-20" />
+                                    <span class="font-mono text-xs font-semibold">@item.TotalScore.ToString("0.##")</span>
+                                </div>
+                            </TableCell>
+                            <TableCell Class="text-xs whitespace-nowrap">
+                                @(item.TargetQuarter.HasValue ? $"Q{item.TargetQuarter} {item.TargetYear}" : "-")
+                            </TableCell>
+                            <TableCell Class="text-xs">
+                                @if (!string.IsNullOrWhiteSpace(item.Category))
+                                {
+                                    <Badge Variant="BadgeVariant.Outline" Class="px-2 py-0.5 text-[11px]">@item.Category</Badge>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </TableCell>
+                        </TableRow>
+                    }
+                </TableBody>
+            </Table>
+        </Card>
     }
 </div>
 
@@ -190,27 +192,27 @@
         }
     }
 
-    private Task OnYearChanged(string? val)
+    private Task OnYearChanged(string val)
     {
         _yearFilter = val;
         _query.Year = int.TryParse(val, out var y) ? y : null;
         return LoadAsync();
     }
 
-    private Task OnQuarterChanged(string? val)
+    private Task OnQuarterChanged(string val)
     {
         _quarterFilter = val;
         _query.Quarter = int.TryParse(val, out var q) ? q : null;
         return LoadAsync();
     }
 
-    private Task OnDepartmentChanged(string? val)
+    private Task OnDepartmentChanged(string val)
     {
         _query.DepartmentId = string.IsNullOrWhiteSpace(val) ? null : val;
         return LoadAsync();
     }
 
-    private Task OnRequestTypeChanged(string? val)
+    private Task OnRequestTypeChanged(string val)
     {
         _query.RequestType = string.IsNullOrWhiteSpace(val) ? null : val;
         return LoadAsync();
@@ -243,7 +245,7 @@
 
         var fileName = $"ranking-brf-{DateTime.Today:yyyyMMdd}.csv";
         await JS.InvokeVoidAsync("brfInterop.downloadFromBytes", fileName, "text/csv;charset=utf-8", bytes);
-        ToastService.Success("CSV diekspor", fileName);
+        Sonner.Success("CSV diekspor", fileName);
     }
 
     private static string CsvEscape(string value)

@@ -3,7 +3,7 @@
 @inject IBrfApiClient ApiClient
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider AuthStateProvider
-@inject ToastService ToastService
+@inject SonnerService Sonner
 
 <PageTitle>Detail BRF - BRF Online</PageTitle>
 
@@ -19,12 +19,9 @@
     }
     else if (!string.IsNullOrWhiteSpace(_error) || _brf is null)
     {
-        <Alert Variant="destructive" IconName="alert-circle">
-            <AlertTitle>Gagal memuat dokumen</AlertTitle>
-            <AlertDescription>
-                <p>@(_error ?? "Dokumen tidak ditemukan.")</p>
-                <Button Variant="outline" Size="sm" Class="mt-3" OnClick="@(() => Nav.NavigateTo("/brf"))">Kembali ke Daftar</Button>
-            </AlertDescription>
+        <Alert Variant="AlertVariant.Destructive" Title="Gagal memuat dokumen">
+            <p>@(_error ?? "Dokumen tidak ditemukan.")</p>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3" OnClick="@(() => Nav.NavigateTo("/brf"))">Kembali ke Daftar</Button>
         </Alert>
     }
     else
@@ -32,8 +29,8 @@
         var isOwner = string.Equals(_brf.FilledBy, _currentUserName, StringComparison.OrdinalIgnoreCase);
         <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="space-y-1">
-                <Button Variant="ghost" Size="sm" Class="-ml-2 mb-1 text-muted-foreground" OnClick="@(() => Nav.NavigateTo("/brf"))">
-                    <Icon Name="chevron-left" Size="sm" />
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="-ml-2 mb-1 gap-1 text-muted-foreground" OnClick="@(() => Nav.NavigateTo("/brf"))">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" /></svg>
                     <span>Kembali ke Daftar</span>
                 </Button>
                 <div class="flex flex-wrap items-center gap-2">
@@ -47,22 +44,22 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <AuthorizeView Policy="@Permissions.PdfExport">
-                    <Button Variant="outline" OnClick="() => _pdfOpen = true">
-                        <Icon Name="download" Size="sm" />
+                    <Button Variant="ButtonVariant.Outline" Class="gap-1.5" OnClick="() => _pdfOpen = true">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
                         <span>Export PDF</span>
                     </Button>
                 </AuthorizeView>
                 @if (_brf.Status == BrfStatus.Draft && isOwner)
                 {
                     <AuthorizeView Policy="@Permissions.BrfEditOwn">
-                        <Button Variant="secondary" OnClick="@(() => Nav.NavigateTo($"/brf/{_brf.Id}/edit"))">
-                            <Icon Name="edit" Size="sm" />
+                        <Button Variant="ButtonVariant.Secondary" Class="gap-1.5" OnClick="@(() => Nav.NavigateTo($"/brf/{_brf.Id}/edit"))">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z" /></svg>
                             <span>Edit Draft</span>
                         </Button>
                     </AuthorizeView>
                     <AuthorizeView Policy="@Permissions.BrfFinalize">
-                        <Button OnClick="() => _finalizeDialogOpen = true">
-                            <Icon Name="send" Size="sm" />
+                        <Button Class="gap-1.5" OnClick="() => _finalizeDialogOpen = true">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m22 2-7 20-4-9-9-4Z M22 2 11 13" /></svg>
                             <span>Finalisasi</span>
                         </Button>
                     </AuthorizeView>
@@ -72,28 +69,32 @@
 
         @if (_finalizeErrors.Count > 0)
         {
-            <Alert Variant="destructive" IconName="alert-circle">
-                <AlertTitle>Dokumen belum memenuhi syarat finalisasi</AlertTitle>
-                <AlertDescription>
-                    <ul class="mt-2 list-disc space-y-1 pl-4 text-xs">
-                        @foreach (var msg in _finalizeErrors.Values.SelectMany(static v => v).Take(6))
-                        {
-                            <li>@msg</li>
-                        }
-                    </ul>
-                    @if (_finalizeErrors.Count > 6)
+            <Alert Variant="AlertVariant.Destructive" Title="Dokumen belum memenuhi syarat finalisasi">
+                <ul class="mt-2 list-disc space-y-1 pl-4 text-xs">
+                    @foreach (var msg in _finalizeErrors.Values.SelectMany(static v => v).Take(6))
                     {
-                        <p class="mt-1 text-xs">...dan @(_finalizeErrors.Count - 6) field lainnya.</p>
+                        <li>@msg</li>
                     }
-                    <Button Variant="outline" Size="sm" Class="mt-3 bg-background text-foreground" OnClick="@(() => Nav.NavigateTo($"/brf/{_brf.Id}/edit"))">
-                        Lengkapi di Form Edit
-                    </Button>
-                </AlertDescription>
+                </ul>
+                @if (_finalizeErrors.Count > 6)
+                {
+                    <p class="mt-1 text-xs">...dan @(_finalizeErrors.Count - 6) field lainnya.</p>
+                }
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3 bg-background text-foreground" OnClick="@(() => Nav.NavigateTo($"/brf/{_brf.Id}/edit"))">
+                    Lengkapi di Form Edit
+                </Button>
             </Alert>
         }
 
         <Tabs @bind-ActiveTab="_activeTab">
-            <TabItem Value="isian" Title="Isian BRF">
+            <TabsList Class="max-w-full overflow-x-auto">
+                <TabsTrigger Value="isian">Isian BRF</TabsTrigger>
+                <TabsTrigger Value="kesimpulan">Kesimpulan &amp; Rekomendasi</TabsTrigger>
+                <TabsTrigger Value="penilaian">Penilaian</TabsTrigger>
+                <TabsTrigger Value="riwayat">Riwayat</TabsTrigger>
+            </TabsList>
+
+            <TabsContent Value="isian" Class="mt-4">
                 <div class="space-y-4">
                     <Card>
                         <CardHeader><CardTitle Class="text-base font-semibold">Informasi Umum</CardTitle></CardHeader>
@@ -151,52 +152,54 @@
                         </CardContent>
                     </Card>
                 </div>
-            </TabItem>
-            <TabItem Value="kesimpulan" Title="Kesimpulan &amp; Rekomendasi">
+            </TabsContent>
+
+            <TabsContent Value="kesimpulan" Class="mt-4">
                 <AuthorizeView Policy="@Permissions.ConclusionWrite">
                     <Authorized>
                         @if (_brf.Status == BrfStatus.Draft)
                         {
-                            <Alert Variant="info" IconName="info">
-                                <AlertTitle>Dokumen Masih Draft</AlertTitle>
-                                <AlertDescription>Kesimpulan dan rekomendasi hanya dapat diisi setelah Pemohon melakukan finalisasi.</AlertDescription>
+                            <Alert Variant="AlertVariant.Info" Title="Dokumen Masih Draft">
+                                Kesimpulan dan rekomendasi hanya dapat diisi setelah Pemohon melakukan finalisasi.
                             </Alert>
                         }
                         else
                         {
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Ulasan Business Solution</CardTitle>
+                                    <CardTitle Class="text-lg">Ulasan Business Solution</CardTitle>
                                     <CardDescription>
                                         Menyimpan kesimpulan dan rekomendasi akan mengubah status dokumen menjadi <strong>Reviewed</strong> (atau mempertahankan status Scored).
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent Class="space-y-4">
-                                    <FormField Label="Kategori Requirement" Required="true" Error="@_conclusionCategoryError">
+                                    <Field Label="Kategori Requirement" Required="true" Error="@_conclusionCategoryError">
                                         <Select Value="@_conclusionForm.Category"
-                                                ValueChanged="v => _conclusionForm.Category = v"
-                                                Placeholder="Pilih kategori requirement...">
+                                                ValueChanged="v => _conclusionForm.Category = string.IsNullOrEmpty(v) ? null : v">
+                                            <option value="">Pilih kategori requirement...</option>
                                             @foreach (var cat in _lookups.ConclusionCategories)
                                             {
-                                                <SelectItem @key="cat" Value="@cat" Label="@cat" />
+                                                <option @key="cat" value="@cat">@cat</option>
                                             }
                                         </Select>
-                                    </FormField>
-                                    <FormField Label="Catatan Kategori">
-                                        <Textarea @bind-Value="_conclusionForm.CategoryNote"
-                                                  Rows="2"
+                                    </Field>
+                                    <Field Label="Catatan Kategori">
+                                        <Textarea Value="@(_conclusionForm.CategoryNote ?? "")"
+                                                  ValueChanged="v => _conclusionForm.CategoryNote = v"
+                                                  rows="2"
                                                   Class="min-h-16"
                                                   Placeholder="Catatan tambahan terkait kategori (opsional)..." />
-                                    </FormField>
-                                    <FormField Label="Rekomendasi yang Diberikan" Required="true" Error="@_conclusionRecommendationError">
-                                        <Textarea @bind-Value="_conclusionForm.Recommendation"
-                                                  Rows="3"
+                                    </Field>
+                                    <Field Label="Rekomendasi yang Diberikan" Required="true" Error="@_conclusionRecommendationError">
+                                        <Textarea Value="@(_conclusionForm.Recommendation ?? "")"
+                                                  ValueChanged="v => _conclusionForm.Recommendation = v"
+                                                  rows="3"
                                                   Placeholder="Tuliskan rekomendasi tindak lanjut dari Business Solution..." />
-                                    </FormField>
+                                    </Field>
                                 </CardContent>
                                 <CardFooter Class="justify-end border-t pt-4">
-                                    <Button Loading="_savingConclusion" OnClick="SaveConclusionAsync">
-                                        <Icon Name="check" Size="sm" />
+                                    <Button Class="gap-1.5" IsLoading="_savingConclusion" OnClick="SaveConclusionAsync">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5" /></svg>
                                         <span>Simpan Kesimpulan &amp; Rekomendasi</span>
                                     </Button>
                                 </CardFooter>
@@ -206,7 +209,7 @@
                     <NotAuthorized>
                         @if (string.IsNullOrWhiteSpace(_brf.Conclusion.Category) && string.IsNullOrWhiteSpace(_brf.Conclusion.Recommendation))
                         {
-                            <EmptyState Title="Belum ada ulasan Business Solution" Description="Kesimpulan dan rekomendasi akan muncul setelah dokumen diulas." />
+                            <EmptyState Title="Belum ada ulasan Business Solution" Description="Kesimpulan dan rekomendasi akan muncul setelah dokumen diulas." Class="rounded-xl border border-dashed bg-card/50" />
                         }
                         else
                         {
@@ -220,14 +223,16 @@
                         }
                     </NotAuthorized>
                 </AuthorizeView>
-            </TabItem>
-            <TabItem Value="penilaian" Title="Penilaian">
+            </TabsContent>
+
+            <TabsContent Value="penilaian" Class="mt-4">
                 <BrfScoringPanel Brf="_brf" OnScoreSaved="HandleScoreSavedAsync" />
-            </TabItem>
-            <TabItem Value="riwayat" Title="Riwayat">
+            </TabsContent>
+
+            <TabsContent Value="riwayat" Class="mt-4">
                 @if (_sortedHistory.Count == 0)
                 {
-                    <EmptyState Title="Belum ada riwayat" Description="Catatan aktivitas dokumen akan muncul di sini." />
+                    <EmptyState Title="Belum ada riwayat" Description="Catatan aktivitas dokumen akan muncul di sini." Class="rounded-xl border border-dashed bg-card/50" />
                 }
                 else
                 {
@@ -249,15 +254,24 @@
                         </CardContent>
                     </Card>
                 }
-            </TabItem>
+            </TabsContent>
         </Tabs>
 
-        <AlertDialog @bind-Open="_finalizeDialogOpen"
-                     Title="Finalisasi Dokumen BRF?"
-                     Description="Setelah difinalisasi, nomor dokumen akan diterbitkan otomatis dan isian tidak dapat diubah kembali."
-                     ConfirmText="Ya, Finalisasi"
-                     Loading="_finalizing"
-                     OnConfirm="FinalizeAsync" />
+        <AlertDialog @bind-IsOpen="_finalizeDialogOpen">
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Finalisasi Dokumen BRF?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Setelah difinalisasi, nomor dokumen akan diterbitkan otomatis dan isian tidak dapat diubah kembali.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <Button Variant="ButtonVariant.Outline" Disabled="_finalizing" OnClick="() => _finalizeDialogOpen = false">Batal</Button>
+                    <Button IsLoading="_finalizing" OnClick="FinalizeAsync">Ya, Finalisasi</Button>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
         <PdfPreviewDialog @bind-Open="_pdfOpen"
                           BrfId="_brf.Id"
                           DocumentTitle="@_brf.Title"

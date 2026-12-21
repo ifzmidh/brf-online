@@ -6,4 +6,4 @@
 .idea/
 *.user
 *.suo
-src/BrfOnline/wwwroot/css/app.css
+src/BrfOnline/wwwroot/app.css

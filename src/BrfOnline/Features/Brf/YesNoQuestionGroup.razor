@@ -1,6 +1,6 @@
 @if (Questions.Count == 0)
 {
-    <EmptyState Title="Belum ada daftar pertanyaan" Description="Konfigurasi pertanyaan belum tersedia." />
+    <EmptyState Title="Belum ada daftar pertanyaan" Description="Konfigurasi pertanyaan belum tersedia." Class="rounded-lg border border-dashed" />
 }
 else
 {
@@ -17,14 +17,14 @@ else
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm font-medium text-foreground">@(idx + 1). @q.Label</p>
                     <div class="flex shrink-0 items-center gap-2">
-                        <Button Variant="@(item.Answer == true ? "default" : "outline")"
-                                Size="sm"
+                        <Button Variant="@(item.Answer == true ? ButtonVariant.Default : ButtonVariant.Outline)"
+                                Size="ButtonSize.Sm"
                                 Disabled="@Disabled"
                                 OnClick="() => SetAnswer(item, true)">
                             Ya
                         </Button>
-                        <Button Variant="@(item.Answer == false ? "destructive" : "outline")"
-                                Size="sm"
+                        <Button Variant="@(item.Answer == false ? ButtonVariant.Destructive : ButtonVariant.Outline)"
+                                Size="ButtonSize.Sm"
                                 Disabled="@Disabled"
                                 OnClick="() => SetAnswer(item, false)">
                             Tidak
@@ -37,16 +37,16 @@ else
                     <p class="text-xs font-medium text-destructive" role="alert">@answerErr</p>
                 }
 
-                <FormField Label="Keterangan"
-                           Required="true"
-                           Error="@remarkErr">
-                    <Textarea Value="@item.Remark"
+                <Field Label="Keterangan"
+                       Required="true"
+                       Error="@remarkErr">
+                    <Textarea Value="@(item.Remark ?? "")"
                               ValueChanged="value => UpdateRemarkAsync(item, value)"
-                              Rows="2"
+                              rows="2"
                               Class="min-h-16"
                               Disabled="@Disabled"
                               Placeholder="Wajib diisi (isi '-' jika tidak ada keterangan)..." />
-                </FormField>
+                </Field>
             </div>
         }
     </div>
@@ -88,9 +88,9 @@ else
         await OnChanged.InvokeAsync();
     }
 
-    private async Task UpdateRemarkAsync(YesNoItem item, string? value)
+    private async Task UpdateRemarkAsync(YesNoItem item, string value)
     {
-        item.Remark = value ?? string.Empty;
+        item.Remark = value;
         await OnChanged.InvokeAsync();
     }
 }

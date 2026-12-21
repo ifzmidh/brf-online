@@ -5,7 +5,7 @@
 @inject IBrfApiClient ApiClient
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider AuthStateProvider
-@inject ToastService ToastService
+@inject SonnerService Sonner
 
 <PageTitle>@(_isEdit ? "Edit Draft BRF" : "Buat BRF Baru") - BRF Online</PageTitle>
 
@@ -20,8 +20,8 @@
             </p>
         </div>
         <div class="flex items-center gap-2">
-            <Button Variant="outline" OnClick="@(() => Nav.NavigateTo("/brf"))">Kembali</Button>
-            <Button Variant="secondary" Loading="_saving" OnClick="SaveDraftAsync">
+            <Button Variant="ButtonVariant.Outline" OnClick="@(() => Nav.NavigateTo("/brf"))">Kembali</Button>
+            <Button Variant="ButtonVariant.Secondary" IsLoading="_saving" OnClick="SaveDraftAsync">
                 Simpan Draft
             </Button>
         </div>
@@ -38,87 +38,88 @@
     }
     else if (!string.IsNullOrWhiteSpace(_loadError))
     {
-        <Alert Variant="destructive" IconName="alert-circle">
-            <AlertTitle>Tidak dapat membuka formulir</AlertTitle>
-            <AlertDescription>@_loadError</AlertDescription>
+        <Alert Variant="AlertVariant.Destructive" Title="Tidak dapat membuka formulir">
+            @_loadError
         </Alert>
     }
     else
     {
-        <Stepper Steps="_stepItems" CurrentStep="_currentStep" CurrentStepChanged="SetStep" AllowStepClick="false" />
+        <Stepper StepItems="_stepItems"
+                 CurrentStep="_currentStep"
+                 CurrentStepChanged="SetStep"
+                 ShowNavigation="false"
+                 Class="overflow-x-auto pb-2" />
 
         @if (_errors.Count > 0)
         {
-            <Alert Variant="destructive" IconName="alert-circle">
-                <AlertTitle>Periksa kembali isian Anda</AlertTitle>
-                <AlertDescription>Terdapat @_errors.Count bagian yang perlu diperbaiki.</AlertDescription>
+            <Alert Variant="AlertVariant.Destructive" Title="Periksa kembali isian Anda">
+                Terdapat @_errors.Count bagian yang perlu diperbaiki.
             </Alert>
         }
 
         <Card>
             <CardHeader>
-                <CardTitle>Langkah @(_currentStep + 1): @StepTitles[_currentStep]</CardTitle>
+                <CardTitle Class="text-lg">Langkah @(_currentStep + 1): @StepTitles[_currentStep]</CardTitle>
             </CardHeader>
             <CardContent Class="space-y-5">
                 @if (_currentStep == 0)
                 {
                     <!-- Langkah 1: Informasi Umum -->
                     <div class="grid gap-4 md:grid-cols-2">
-                        <FormField Label="Usulan Kebutuhan (Judul)" Required="true" Error="@Err("title")" Class="md:col-span-2">
-                            <Input Value="@_model.Title" ValueChanged="@(v => { _model.Title = v ?? ""; MarkDirty(); })"
+                        <Field Label="Usulan Kebutuhan (Judul)" Required="true" Error="@Err("title")" Class="md:col-span-2">
+                            <Input Value="@_model.Title" ValueChanged="@(v => { _model.Title = v; MarkDirty(); })"
                                    Placeholder="Contoh: Digitalisasi Pelaporan Operasi Sumur" />
-                        </FormField>
+                        </Field>
 
-                        <FormField Label="Jenis Kebutuhan" Error="@Err("requestType")">
-                            <Select Value="@_model.RequestType" ValueChanged="@(v => { _model.RequestType = v ?? ""; MarkDirty(); })"
-                                    Placeholder="Pilih jenis kebutuhan...">
+                        <Field Label="Jenis Kebutuhan" Error="@Err("requestType")">
+                            <Select Value="@_model.RequestType" ValueChanged="@(v => { _model.RequestType = v; MarkDirty(); })">
+                                <option value="">Pilih jenis kebutuhan...</option>
                                 @foreach (var rt in _lookups.RequestTypes)
                                 {
-                                    <SelectItem @key="rt" Value="@rt" Label="@rt" />
+                                    <option @key="rt" value="@rt">@rt</option>
                                 }
                             </Select>
-                        </FormField>
+                        </Field>
 
-                        <FormField Label="Fungsi / Departemen User" Error="@Err("department")">
-                            <Select Value="@_model.Department" ValueChanged="@(v => { _model.Department = v ?? ""; MarkDirty(); })"
-                                    Placeholder="Pilih departemen...">
+                        <Field Label="Fungsi / Departemen User" Error="@Err("department")">
+                            <Select Value="@_model.Department" ValueChanged="@(v => { _model.Department = v; MarkDirty(); })">
+                                <option value="">Pilih departemen...</option>
                                 @foreach (var dept in _lookups.Departments)
                                 {
-                                    <SelectItem @key="dept.Id" Value="@dept.Id" Label="@dept.Name" />
+                                    <option @key="dept.Id" value="@dept.Id">@dept.Name</option>
                                 }
                             </Select>
-                        </FormField>
+                        </Field>
 
-                        <FormField Label="Fasilitator Business Solution" Error="@Err("facilitator")">
-                            <Select Value="@_model.Facilitator" ValueChanged="@(v => { _model.Facilitator = v; MarkDirty(); })"
-                                    Placeholder="Pilih fasilitator...">
+                        <Field Label="Fasilitator Business Solution" Error="@Err("facilitator")">
+                            <Select Value="@_model.Facilitator" ValueChanged="@(v => { _model.Facilitator = string.IsNullOrEmpty(v) ? null : v; MarkDirty(); })">
+                                <option value="">Pilih fasilitator...</option>
                                 @foreach (var fac in _lookups.Facilitators)
                                 {
-                                    <SelectItem @key="fac.Name" Value="@fac.Name" Label="@fac.Name" />
+                                    <option @key="fac.Name" value="@fac.Name">@fac.Name</option>
                                 }
                             </Select>
-                        </FormField>
+                        </Field>
 
-                        <FormField Label="Tanggal Pengisian" Error="@Err("fillDate")">
+                        <Field Label="Tanggal Pengisian" Error="@Err("fillDate")">
                             <Input Type="date"
                                    Value="@_model.FillDate.ToString("yyyy-MM-dd")"
                                    ValueChanged="OnFillDateChanged" />
-                        </FormField>
+                        </Field>
                     </div>
                 }
                 else if (_currentStep == 1)
                 {
                     <!-- Langkah 2: Deskripsi Singkat Kebutuhan -->
                     <BrfFormDescriptionStep Model="_model"
-                                          Lookups="_lookups"
-                                          BusinessProcessOptions="_businessProcessOptions"
-                                          OwnerEmployees="_ownerEmployees"
-                                          SelectedOwnerId="_selectedOwnerId"
-                                          SelectedOwnerIdChanged="OnOwnerSelected"
-                                          SelectedPicId="_selectedPicId"
-                                          SelectedPicIdChanged="OnPicSelected"
-                                          Errors="_errors"
-                                          OnChanged="MarkDirty" />
+                                            Lookups="_lookups"
+                                            OwnerEmployees="_ownerEmployees"
+                                            SelectedOwnerId="_selectedOwnerId"
+                                            SelectedOwnerIdChanged="OnOwnerSelected"
+                                            SelectedPicId="_selectedPicId"
+                                            SelectedPicIdChanged="OnPicSelected"
+                                            Errors="_errors"
+                                            OnChanged="MarkDirty" />
                 }
                 else if (_currentStep == 2)
                 {
@@ -148,49 +149,49 @@
                                             ErrorPrefix="crossFunction.items"
                                             OnChanged="MarkDirty" />
 
-                        <FormField Label="Jumlah Pengguna Solusi" Error="@Err("crossFunction.userCountRange")">
+                        <Field Label="Jumlah Pengguna Solusi" Error="@Err("crossFunction.userCountRange")">
                             <Select Value="@_model.CrossFunction.UserCountRange"
-                                    ValueChanged="@(v => { _model.CrossFunction.UserCountRange = v ?? ""; MarkDirty(); })"
-                                    Placeholder="Pilih rentang jumlah pengguna...">
+                                    ValueChanged="@(v => { _model.CrossFunction.UserCountRange = v; MarkDirty(); })">
+                                <option value="">Pilih rentang jumlah pengguna...</option>
                                 @foreach (var rng in _lookups.UserCountRanges)
                                 {
-                                    <SelectItem @key="rng" Value="@rng" Label="@rng" />
+                                    <option @key="rng" value="@rng">@rng</option>
                                 }
                             </Select>
-                        </FormField>
+                        </Field>
                     </div>
                 }
                 else if (_currentStep == 5)
                 {
                     <!-- Langkah 6: Estimasi Pelaksanaan & Komentar -->
                     <div class="grid gap-4 md:grid-cols-2">
-                        <FormField Label="Usulan Target Quarter" Error="@Err("estimation.targetQuarter")">
+                        <Field Label="Usulan Target Quarter" Error="@Err("estimation.targetQuarter")">
                             <Select Value="@(_model.Estimation.TargetQuarter?.ToString())"
-                                    ValueChanged="OnQuarterChanged"
-                                    Placeholder="Pilih quarter...">
-                                <SelectItem Value="1" Label="Q1" />
-                                <SelectItem Value="2" Label="Q2" />
-                                <SelectItem Value="3" Label="Q3" />
-                                <SelectItem Value="4" Label="Q4" />
+                                    ValueChanged="OnQuarterChanged">
+                                <option value="">Pilih quarter...</option>
+                                <option value="1">Q1</option>
+                                <option value="2">Q2</option>
+                                <option value="3">Q3</option>
+                                <option value="4">Q4</option>
                             </Select>
-                        </FormField>
+                        </Field>
 
-                        <FormField Label="Usulan Target Tahun" Error="@Err("estimation.targetYear")">
+                        <Field Label="Usulan Target Tahun" Error="@Err("estimation.targetYear")">
                             <Select Value="@(_model.Estimation.TargetYear?.ToString())"
-                                    ValueChanged="OnTargetYearChanged"
-                                    Placeholder="Pilih tahun...">
+                                    ValueChanged="OnTargetYearChanged">
+                                <option value="">Pilih tahun...</option>
                                 @foreach (var y in TargetYears)
                                 {
-                                    <SelectItem @key="y" Value="@y" Label="@y" />
+                                    <option @key="y" value="@y">@y</option>
                                 }
                             </Select>
-                        </FormField>
+                        </Field>
 
-                        <FormField Label="Dana yang Dapat Digunakan (Rp)"
-                                   Description="Masukkan nominal angka dalam Rupiah (tidak boleh negatif)."
-                                   Error="@Err("estimation.availableBudget")"
-                                   Class="md:col-span-2">
-                            <Input Value="@_budgetText"
+                        <Field Label="Dana yang Dapat Digunakan (Rp)"
+                               Description="Masukkan nominal angka dalam Rupiah (tidak boleh negatif)."
+                               Error="@Err("estimation.availableBudget")"
+                               Class="md:col-span-2">
+                            <Input Value="@(_budgetText ?? "")"
                                    ValueChanged="OnBudgetChanged"
                                    Placeholder="Contoh: 500.000.000" />
                             @if (_model.Estimation.AvailableBudget.HasValue)
@@ -199,13 +200,13 @@
                                     Terformat: <span class="font-medium text-foreground">Rp @_model.Estimation.AvailableBudget.Value.ToString("N0", IdCulture)</span>
                                 </p>
                             }
-                        </FormField>
+                        </Field>
 
-                        <FormField Label="Komentar Tambahan" Class="md:col-span-2">
-                            <Textarea Value="@_model.AdditionalComments"
+                        <Field Label="Komentar Tambahan" Class="md:col-span-2">
+                            <Textarea Value="@(_model.AdditionalComments ?? "")"
                                       ValueChanged="@(v => { _model.AdditionalComments = v; MarkDirty(); })"
                                       Placeholder="Catatan tambahan (opsional)..." />
-                        </FormField>
+                        </Field>
                     </div>
                 }
                 else
@@ -239,27 +240,27 @@
             </CardContent>
 
             <CardFooter Class="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-                <Button Variant="outline" Disabled="@(_currentStep <= 0)" OnClick="PrevStep">
-                    <Icon Name="chevron-left" Size="sm" />
+                <Button Variant="ButtonVariant.Outline" Class="gap-1.5" Disabled="@(_currentStep <= 0)" OnClick="PrevStep">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" /></svg>
                     <span>Sebelumnya</span>
                 </Button>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button Variant="secondary" Loading="_saving" Disabled="_finalizing" OnClick="SaveDraftAsync">
+                    <Button Variant="ButtonVariant.Secondary" IsLoading="_saving" Disabled="_finalizing" OnClick="SaveDraftAsync">
                         Simpan Draft
                     </Button>
                     @if (_currentStep < StepTitles.Length - 1)
                     {
-                        <Button OnClick="NextStep">
+                        <Button Class="gap-1.5" OnClick="NextStep">
                             <span>Berikutnya</span>
-                            <Icon Name="chevron-right" Size="sm" />
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" /></svg>
                         </Button>
                     }
                     else
                     {
                         <AuthorizeView Policy="@Permissions.BrfFinalize">
-                            <Button Loading="_finalizing" Disabled="_saving" OnClick="() => _finalizeDialogOpen = true">
-                                <Icon Name="send" Size="sm" />
+                            <Button Class="gap-1.5" IsLoading="_finalizing" Disabled="_saving" OnClick="() => _finalizeDialogOpen = true">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m22 2-7 20-4-9-9-4Z M22 2 11 13" /></svg>
                                 <span>Finalisasi BRF</span>
                             </Button>
                         </AuthorizeView>
@@ -270,16 +271,32 @@
     }
 </div>
 
-<AlertDialog @bind-Open="_leaveDialogOpen"
-             Title="Perubahan Belum Disimpan"
-             Description="Anda memiliki perubahan yang belum disimpan. Yakin ingin meninggalkan halaman ini?"
-             ConfirmText="Ya, Tinggalkan"
-             ConfirmVariant="destructive"
-             OnConfirm="ConfirmLeaveAsync" />
+<AlertDialog @bind-IsOpen="_leaveDialogOpen">
+    <AlertDialogContent>
+        <AlertDialogHeader>
+            <AlertDialogTitle>Perubahan Belum Disimpan</AlertDialogTitle>
+            <AlertDialogDescription>
+                Anda memiliki perubahan yang belum disimpan. Yakin ingin meninggalkan halaman ini?
+            </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+            <Button Variant="ButtonVariant.Outline" OnClick="() => _leaveDialogOpen = false">Batal</Button>
+            <Button Variant="ButtonVariant.Destructive" OnClick="ConfirmLeaveAsync">Ya, Tinggalkan</Button>
+        </AlertDialogFooter>
+    </AlertDialogContent>
+</AlertDialog>
 
-<AlertDialog @bind-Open="_finalizeDialogOpen"
-             Title="Finalisasi Dokumen BRF?"
-             Description="Setelah difinalisasi, nomor dokumen akan diterbitkan otomatis dan isian tidak dapat diubah kembali."
-             ConfirmText="Ya, Finalisasi"
-             Loading="_finalizing"
-             OnConfirm="FinalizeAsync" />
+<AlertDialog @bind-IsOpen="_finalizeDialogOpen">
+    <AlertDialogContent>
+        <AlertDialogHeader>
+            <AlertDialogTitle>Finalisasi Dokumen BRF?</AlertDialogTitle>
+            <AlertDialogDescription>
+                Setelah difinalisasi, nomor dokumen akan diterbitkan otomatis dan isian tidak dapat diubah kembali.
+            </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+            <Button Variant="ButtonVariant.Outline" Disabled="_finalizing" OnClick="() => _finalizeDialogOpen = false">Batal</Button>
+            <Button IsLoading="_finalizing" OnClick="FinalizeAsync">Ya, Finalisasi</Button>
+        </AlertDialogFooter>
+    </AlertDialogContent>
+</AlertDialog>

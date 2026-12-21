@@ -7,7 +7,7 @@
     <title>BRF Online Input &amp; Export</title>
     <base href="/" />
     <link rel="preload" id="webassembly" />
-    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <script type="importmap"></script>
 </head>
@@ -26,6 +26,7 @@
         <button type="button" class="ml-3 text-muted-foreground hover:text-foreground" onclick="document.getElementById('blazor-error-ui').style.display='none'">✕</button>
     </div>
 
+    <script defer src="shellui.js"></script>
     <script defer src="js/app.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>

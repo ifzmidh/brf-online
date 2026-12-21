@@ -17,15 +17,15 @@
                         <span class="font-medium">@label</span>
                         @if (item.Answer == true)
                         {
-                            <Badge Variant="default" Size="sm">Ya</Badge>
+                            <Badge Variant="BadgeVariant.Default" Class="px-2 py-0.5 text-[11px]">Ya</Badge>
                         }
                         else if (item.Answer == false)
                         {
-                            <Badge Variant="destructive" Size="sm">Tidak</Badge>
+                            <Badge Variant="BadgeVariant.Destructive" Class="px-2 py-0.5 text-[11px]">Tidak</Badge>
                         }
                         else
                         {
-                            <Badge Variant="outline" Size="sm">-</Badge>
+                            <Badge Variant="BadgeVariant.Outline" Class="px-2 py-0.5 text-[11px]">-</Badge>
                         }
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">Catatan: @Display(item.Remark)</p>

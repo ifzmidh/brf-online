@@ -1,6 +1,6 @@
 using BrfOnline;
 using BrfOnline.Auth;
-using BrfOnline.Components.Ui;
+using BrfOnline.Services;
 using BrfOnline.Services.Api;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -11,7 +11,8 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-builder.Services.AddScoped<ToastService>();
+builder.Services.AddScoped<SonnerService>();
+builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
 
 // Auth & Policy-based Authorization
 builder.Services.AddScoped<MockAuthenticationStateProvider>();

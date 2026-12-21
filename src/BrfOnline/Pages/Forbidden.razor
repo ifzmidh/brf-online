@@ -3,10 +3,12 @@
 
 <PageTitle>Akses Ditolak - BRF Online</PageTitle>
 
-<EmptyState IconName="shield-alert"
-            Title="403 - Akses Ditolak"
-            Description="Peran Anda saat ini tidak memiliki izin untuk membuka halaman atau melakukan tindakan ini.">
-    <Button OnClick="GoHome">Kembali ke Beranda</Button>
+<EmptyState Title="403 - Akses Ditolak"
+            Description="Peran Anda saat ini tidak memiliki izin untuk membuka halaman atau melakukan tindakan ini."
+            Class="rounded-xl border border-dashed bg-card/50">
+    <Action>
+        <Button OnClick="GoHome">Kembali ke Beranda</Button>
+    </Action>
 </EmptyState>
 
 @code {

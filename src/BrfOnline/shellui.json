@@ -1,0 +1,651 @@
+{
+  "Schema": "https://shellui.dev/schema.json",
+  "Style": "default",
+  "ComponentsPath": "Components/UI",
+  "LayoutPath": "Components/Layout",
+  "Tailwind": {
+    "Enabled": true,
+    "Version": "4.3.2",
+    "Method": "npm",
+    "ConfigPath": "tailwind.config.js",
+    "CssPath": "wwwroot/app.css"
+  },
+  "InstalledComponents": [
+    {
+      "Name": "shell",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:08.8102157Z",
+      "IsCustomized": false
+    },
+    {
+      "Name": "shellui-js",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:08.811445Z",
+      "IsCustomized": false
+    },
+    {
+      "Name": "button-variants",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3897383Z",
+      "IsCustomized": false,
+      "Hash": "abf2e7f326b58e5e98ae5d6c1c745c817e5c4561f11bd3a249a6f2a3ce9d0681"
+    },
+    {
+      "Name": "button",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3902129Z",
+      "IsCustomized": false,
+      "Hash": "53e3369432060eb746aaf2f9d4177fa4df02f9ede45e8d2f552b1dee32bdebda"
+    },
+    {
+      "Name": "badge-variants",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3905903Z",
+      "IsCustomized": false,
+      "Hash": "7db0c989488007fde68e15b02dbd0a9a3bf334aa64613407246ce286e0fddf8f"
+    },
+    {
+      "Name": "badge",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.390814Z",
+      "IsCustomized": false,
+      "Hash": "d086219eefdeeeac345be180969b8dc5bd730133f3988c8acf950d09ad4b5047"
+    },
+    {
+      "Name": "card-header",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3910419Z",
+      "IsCustomized": false,
+      "Hash": "996a64b688f737e9d4db29fafbe3c7e0157a3ed6207450591f3186064ad40d87"
+    },
+    {
+      "Name": "card-title",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3912086Z",
+      "IsCustomized": false,
+      "Hash": "3beb239724859b14ff43bcbb903c0a96663ff623cd2820fd6e3c6482a6b8afd6"
+    },
+    {
+      "Name": "card-description",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3913959Z",
+      "IsCustomized": false,
+      "Hash": "485252fb2f73205915782f031c3a151ff0970fd0efd6fd4710532ff923004283"
+    },
+    {
+      "Name": "card-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3915443Z",
+      "IsCustomized": false,
+      "Hash": "19c70b989f8d8b0962cb034e8909b136911442307ed64e80857d014cdae70457"
+    },
+    {
+      "Name": "card-footer",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3916878Z",
+      "IsCustomized": false,
+      "Hash": "aa7f37271b36a5cf29eb0a3636ed4d2db0c67733de7ebb54d2a2b6277d2b549d"
+    },
+    {
+      "Name": "card",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3918311Z",
+      "IsCustomized": false,
+      "Hash": "7dda59eaaac26a068043e3b8728b7ebdab14fb1618f4fd66fd295cd1f3f2c2c9"
+    },
+    {
+      "Name": "input-variants",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3920094Z",
+      "IsCustomized": false,
+      "Hash": "fb2efc25f9a79419173321b92e87966f7876412de210da06d090de7c3177fe8f"
+    },
+    {
+      "Name": "input",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3921476Z",
+      "IsCustomized": false,
+      "Hash": "b4eee6560235de121c0bdfbd9539f7ad531dc651498c6dd80837967d33e18a4f"
+    },
+    {
+      "Name": "textarea-variants",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3923679Z",
+      "IsCustomized": false,
+      "Hash": "6781419bb470a3f668f793d1a29986b02daca37527812929295f073079502a8f"
+    },
+    {
+      "Name": "textarea",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3925266Z",
+      "IsCustomized": false,
+      "Hash": "a76a87bc7a172b73994644882cf68c697207a8098a2b79c0266aa430d83d5ad5"
+    },
+    {
+      "Name": "select-trigger",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3927064Z",
+      "IsCustomized": false,
+      "Hash": "383e317ad97e782d1dc8a9f7c8d61686630fb8aaa95332f26370369d2b489dc4"
+    },
+    {
+      "Name": "select-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3928645Z",
+      "IsCustomized": false,
+      "Hash": "c9d46bd96dcc3ffe689e22ed94bd6d7d7d46a4fad97a40fcddd59928fad4f2f0"
+    },
+    {
+      "Name": "select-item",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3929959Z",
+      "IsCustomized": false,
+      "Hash": "bee12b42ab1d177257626ef0e707ddf9b64739019e4fb58630c9e69b6f022249"
+    },
+    {
+      "Name": "select",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3931297Z",
+      "IsCustomized": false,
+      "Hash": "1845844fa6b2a276a56f6434c876ea0f547cbef9e17f8411a41496b12606ad4e"
+    },
+    {
+      "Name": "multi-select",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3933426Z",
+      "IsCustomized": false,
+      "Hash": "a8a272d8418b5ed77baf533f35a5a5637f2e1f693f1d940b6633e7d52d3d0a46"
+    },
+    {
+      "Name": "radio-group-item",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.39352Z",
+      "IsCustomized": false,
+      "Hash": "8eaf49b1225eb082a5e41aa5b6e927c15feb5c2c5b79ad52cd64eac23e168050"
+    },
+    {
+      "Name": "radio-group",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3936827Z",
+      "IsCustomized": false,
+      "Hash": "92d15d987a6acab54dd26a016c5531fa09b517835f93451e322d78756344c94d"
+    },
+    {
+      "Name": "switch",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3938519Z",
+      "IsCustomized": false,
+      "Hash": "d8a0129832157e0543cbd53d7f50666864700f93bf3175f9ea18bb7f9642bd99"
+    },
+    {
+      "Name": "label",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3939903Z",
+      "IsCustomized": false,
+      "Hash": "e3bc79fa223bbcb09d4a4fa87bb9bac9275116de8c665becb6af8c30fd727b1c"
+    },
+    {
+      "Name": "form-message",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3941561Z",
+      "IsCustomized": false,
+      "Hash": "2efb5be1b9a78db1e0678ee0253247a35eb050c7c279102e09536d8a6a824182"
+    },
+    {
+      "Name": "field",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3943073Z",
+      "IsCustomized": false,
+      "Hash": "b486901dfa681b47ebb035254ab5faeaf4953d71faa741d844c026d035a55bb6"
+    },
+    {
+      "Name": "alert-variants",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.394473Z",
+      "IsCustomized": false,
+      "Hash": "e18e8ae6cb944790e69974e1ad20f42ed3abf724c55bec4a6f35b821db10cddb"
+    },
+    {
+      "Name": "alert",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3946156Z",
+      "IsCustomized": false,
+      "Hash": "3e5548d02ac15fd23767e29565d8242a31b2760898fe1bb49f98f9f41e6e6241"
+    },
+    {
+      "Name": "dialog-trigger",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3949809Z",
+      "IsCustomized": false,
+      "Hash": "8a05d5887ae4835bb096618b4ceaab0f6706a1006247e89e7be26b4f41ecbd3a"
+    },
+    {
+      "Name": "dialog-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3951443Z",
+      "IsCustomized": false,
+      "Hash": "8234f56bd7c9b5dec96f1eeff3eceafacc49893db706ee254d44a16309f7c109"
+    },
+    {
+      "Name": "dialog-header",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.395296Z",
+      "IsCustomized": false,
+      "Hash": "ebde11c7ef91e3c8184dca769d46656776e85019800aefa4ed240f77290b29ea"
+    },
+    {
+      "Name": "dialog-footer",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3954373Z",
+      "IsCustomized": false,
+      "Hash": "c93437428c90954913e89d43a4829ec5b3761820d05b382266e65eb36c1fe4ac"
+    },
+    {
+      "Name": "dialog-title",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3955807Z",
+      "IsCustomized": false,
+      "Hash": "cf8c5b04bc7ba614a613644fe68f10bde07a7ea035e798d050595cefcdf4880a"
+    },
+    {
+      "Name": "dialog-description",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.39573Z",
+      "IsCustomized": false,
+      "Hash": "485252fb2f73205915782f031c3a151ff0970fd0efd6fd4710532ff923004283"
+    },
+    {
+      "Name": "dialog-close",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3958909Z",
+      "IsCustomized": false,
+      "Hash": "62ac63e5fdfa592fed389c06cee770ec034c5e74463d67566abbd42184505c3a"
+    },
+    {
+      "Name": "dialog",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3960351Z",
+      "IsCustomized": false,
+      "Hash": "863c91e1eeb970a983502be1837d8eecd35faa4b4a2af8155a31ad0d4ca57026"
+    },
+    {
+      "Name": "alert-dialog-trigger",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3962179Z",
+      "IsCustomized": false,
+      "Hash": "f59c326dad3bb09722a48d58e1beedc1298a8c78cf5d563bb9ff80430763abd7"
+    },
+    {
+      "Name": "alert-dialog-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3964132Z",
+      "IsCustomized": false,
+      "Hash": "ee30622459a3ee0d4f8028e8117aa65c7d592b94976e9488c10c90630721a656"
+    },
+    {
+      "Name": "alert-dialog-header",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3965531Z",
+      "IsCustomized": false,
+      "Hash": "f7133cebd6bfb6bbe5689e81e89d0f7b51ce6a12717d4018ca3d4afb1e007de9"
+    },
+    {
+      "Name": "alert-dialog-title",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3967323Z",
+      "IsCustomized": false,
+      "Hash": "f5ac02c55a3ea2152054762642e787858529e257cad64ce685e6381d39b3c6d1"
+    },
+    {
+      "Name": "alert-dialog-description",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3969018Z",
+      "IsCustomized": false,
+      "Hash": "485252fb2f73205915782f031c3a151ff0970fd0efd6fd4710532ff923004283"
+    },
+    {
+      "Name": "alert-dialog-footer",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3970405Z",
+      "IsCustomized": false,
+      "Hash": "7aa1a6095460509e63cc547b294b8e62f6e8023137846451626b2422135679e7"
+    },
+    {
+      "Name": "alert-dialog-action",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3971782Z",
+      "IsCustomized": false,
+      "Hash": "009199518162d33d88201e2eef993b25ce6d8c3cf1078da9ceb940fcbac7cf86"
+    },
+    {
+      "Name": "alert-dialog-cancel",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3973238Z",
+      "IsCustomized": false,
+      "Hash": "8e9068c64cb8ed2d5a719a5117c18ef9051dd2af01af8a224060c0d60283af8e"
+    },
+    {
+      "Name": "alert-dialog",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.397464Z",
+      "IsCustomized": false,
+      "Hash": "6130d64a4c819c55643199c429ffad1805fc3d73b91fb2f72ea3daf62d2eddf4"
+    },
+    {
+      "Name": "dropdown-trigger",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3976689Z",
+      "IsCustomized": false,
+      "Hash": "9234efb4d685ee474ade4e9b3bd681a614c91a9d50cfa92fc17312608d8fe96e"
+    },
+    {
+      "Name": "dropdown-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3978217Z",
+      "IsCustomized": false,
+      "Hash": "c293700708674e311c4967508bffe2177d8701d650af4f984d85b3034fc36b5c"
+    },
+    {
+      "Name": "dropdown-item",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3979612Z",
+      "IsCustomized": false,
+      "Hash": "5ce4c0c43d7d14123e0a21f613bb0fb7f0cb123dcec44dd578ab1daa86e13b64"
+    },
+    {
+      "Name": "dropdown",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3980995Z",
+      "IsCustomized": false,
+      "Hash": "757142c44c702a69d6c8ceec41aeb8f80444777099aa3a79a9c2da56a32cab07"
+    },
+    {
+      "Name": "tabs-list",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3982989Z",
+      "IsCustomized": false,
+      "Hash": "b3ead65c69f7452420cf0791ec2589952ea9f042834a5fb7c64d3f4ddcc137cc"
+    },
+    {
+      "Name": "tabs-trigger",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3984309Z",
+      "IsCustomized": false,
+      "Hash": "6cabb008422742699d61b98d568f915d19551fae7ff6c9c377098134312dca61"
+    },
+    {
+      "Name": "tabs-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3985642Z",
+      "IsCustomized": false,
+      "Hash": "a8a681efb4b6181f78ae1863c2c306dee1c5acc6b477e25fcdcede1c575eb413"
+    },
+    {
+      "Name": "tab-models",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3987381Z",
+      "IsCustomized": false,
+      "Hash": "58f3081507064ac10e4e613f0a3abf6f5598ceb642536b3adbee6a5b70d7029c"
+    },
+    {
+      "Name": "tabs",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3989193Z",
+      "IsCustomized": false,
+      "Hash": "d17bc00003e9cade983425165c5abb885ab91d529a4050f21b9ad9fdbaebdc09"
+    },
+    {
+      "Name": "table-header",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3991247Z",
+      "IsCustomized": false,
+      "Hash": "2b30dae815bd699d32b540d0f298665b51906f8ae3d0d9ae8607170e7dbe4630"
+    },
+    {
+      "Name": "table-body",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3992725Z",
+      "IsCustomized": false,
+      "Hash": "daa155e846fd3f250d1318692e08ba6a0c85b5989fd241f2dbb6dae74ebc5fb1"
+    },
+    {
+      "Name": "table-row",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3994074Z",
+      "IsCustomized": false,
+      "Hash": "0f3d6e37122926571726a5540cd623cb5b12d648e27951a1e42deaaabf2ad592"
+    },
+    {
+      "Name": "table-cell",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3995368Z",
+      "IsCustomized": false,
+      "Hash": "5c2018ed32bc0397a9baa89f4f80a9b6255a0b3ddd06b96c95717469e82240ed"
+    },
+    {
+      "Name": "table-head",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3996604Z",
+      "IsCustomized": false,
+      "Hash": "8bd78e011bc429f066d4118a21100a2390a96b2082949882ed122ee4c8e3aee3"
+    },
+    {
+      "Name": "table",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.3998179Z",
+      "IsCustomized": false,
+      "Hash": "3958c603c4b6485f66f22ce90b961335e75ecb5e5d75a20d67b317b8b5d08471"
+    },
+    {
+      "Name": "pagination-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4000251Z",
+      "IsCustomized": false,
+      "Hash": "ac4e69aab80372575608c9750a1ed50aa32eb364eadd834a6a0e2a589755d0bb"
+    },
+    {
+      "Name": "pagination-item",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4001647Z",
+      "IsCustomized": false,
+      "Hash": "3937adaacc0c7d332ce49f8bdaca322d4561ffa087b5bd4c8c733b80ebf0123a"
+    },
+    {
+      "Name": "pagination-link",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.40031Z",
+      "IsCustomized": false,
+      "Hash": "2f3063cb56a42bbb34ff2803fdb470f41f91fe8d9a3098817515c814e0e4a849"
+    },
+    {
+      "Name": "pagination-previous",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4004423Z",
+      "IsCustomized": false,
+      "Hash": "b77b857700072e0ac40f631efc231d75e31c634c55d73354e15bc734dd4183ff"
+    },
+    {
+      "Name": "pagination-next",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4005761Z",
+      "IsCustomized": false,
+      "Hash": "b8d7ce59dccd8c3fc2c961095c5be0410b1b6139b92c988077bafd904098cf63"
+    },
+    {
+      "Name": "pagination-ellipsis",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4007253Z",
+      "IsCustomized": false,
+      "Hash": "e11d6671123a5ef5fa4ece071667e7ad41a52fa93c9b64973860904bfc738671"
+    },
+    {
+      "Name": "pagination",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4008783Z",
+      "IsCustomized": false,
+      "Hash": "aab0a41f626fc20e292531314cc48b60d79143d002dcf38e35bee4a84d6d7874"
+    },
+    {
+      "Name": "progress",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4010679Z",
+      "IsCustomized": false,
+      "Hash": "f400a5b508a24eb35edaca9a7223344c4fb6f7fb0b0cd5f7c1849f1295a5bbdd"
+    },
+    {
+      "Name": "skeleton",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4011977Z",
+      "IsCustomized": false,
+      "Hash": "d5263b0c39bdc7ce3656d0906bbe4a3240ded6e7e91311667ba8f8c52b84bdb4"
+    },
+    {
+      "Name": "separator",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4013402Z",
+      "IsCustomized": false,
+      "Hash": "995670916c07882fe8e1dedf02c6fdfd70a4b7698fa5075b2455eca3ac70ddf0"
+    },
+    {
+      "Name": "breadcrumb-item",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4015457Z",
+      "IsCustomized": false,
+      "Hash": "26c4226ca9bdf64085ac9d511beefa03804b82dfb30fa0016f00a1b6193e05fc"
+    },
+    {
+      "Name": "breadcrumb-list",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4016875Z",
+      "IsCustomized": false,
+      "Hash": "c3b479e82f8face7032fe8fa069c68f5b9cb7bd0c6941dbb9d96d0a831daf7ee"
+    },
+    {
+      "Name": "breadcrumb-link",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4018229Z",
+      "IsCustomized": false,
+      "Hash": "45c8f7c4eb1d00d2d9d82f906f6e3bffc59393dc1376cd0c71d7e7bce3f5c47d"
+    },
+    {
+      "Name": "breadcrumb-page",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4019519Z",
+      "IsCustomized": false,
+      "Hash": "0cf8777b9287b192ea21f856d082d7370dc61128e5b75f173b90f4bac9ed32a8"
+    },
+    {
+      "Name": "breadcrumb-separator",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4020816Z",
+      "IsCustomized": false,
+      "Hash": "8011937dbde57a3281f4ac19b6c5e4766dddebd6c8a5c3b18d7c220d600970a7"
+    },
+    {
+      "Name": "breadcrumb-ellipsis",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.402216Z",
+      "IsCustomized": false,
+      "Hash": "b5d3198b89db7b18f11a5896d8cffa7236079fee7579d8184922a4cd5540c4a5"
+    },
+    {
+      "Name": "breadcrumb",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4023478Z",
+      "IsCustomized": false,
+      "Hash": "8f73513a0296cba3ce5f9e95fc49a24ceeee60f4ef7edaed35f3ae1c77ac0c5a"
+    },
+    {
+      "Name": "stepper-models",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4025481Z",
+      "IsCustomized": false,
+      "Hash": "c674d10052a4075dd0a517fe81931e77daa94f1062182995bd7096b01e62fb84"
+    },
+    {
+      "Name": "stepper-list",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4026891Z",
+      "IsCustomized": false,
+      "Hash": "eb2649553dcd3faf51a931dd4759321ecd7db8b7dd19770a9145dff57d5a62fc"
+    },
+    {
+      "Name": "stepper-step",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4028403Z",
+      "IsCustomized": false,
+      "Hash": "707f3a4b0a1e223d1bf75e1708f7f5edfef12af5d03c4cf7147ff7cd3dd7ba1b"
+    },
+    {
+      "Name": "stepper-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4029668Z",
+      "IsCustomized": false,
+      "Hash": "29641d5a675399b03546902f3c722cbd54459b9f4a1005473a5d8b7060bff52f"
+    },
+    {
+      "Name": "stepper",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4030974Z",
+      "IsCustomized": false,
+      "Hash": "c66b7497ab555e8ec2918ba021202c3745614c3cd453181d3bf26549a485a7c0"
+    },
+    {
+      "Name": "tooltip",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4032461Z",
+      "IsCustomized": false,
+      "Hash": "1cce4557f8bc411e4b9e64d1e6978740d86ec4f16558a90b46180d7df42a44e1"
+    },
+    {
+      "Name": "empty-state",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4033852Z",
+      "IsCustomized": false,
+      "Hash": "ef11c48d99f437329c03bb87c7ed39388f22e1dc0241a16a4a483a13d274d3e9"
+    },
+    {
+      "Name": "toast",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4035408Z",
+      "IsCustomized": false,
+      "Hash": "868616e3eb5d539b2fdb8520093c6ac056b5817f7a9ceb4f0c26c0674869a09d"
+    },
+    {
+      "Name": "avatar-variants",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4037351Z",
+      "IsCustomized": false,
+      "Hash": "f60a98bf963209a8c522d21c81170a2f890177013393886ea0f3171eff505e0d"
+    },
+    {
+      "Name": "avatar",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:11:27.4038926Z",
+      "IsCustomized": false,
+      "Hash": "739281c4ecd7ca317bca0f7b56c68676118a71487b38b04e56e178f520ef4bdf"
+    },
+    {
+      "Name": "sonner-variants",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:12:43.281352Z",
+      "IsCustomized": false,
+      "Hash": "079fc70249e09b1c8e938eebe7a4dab1b698187a49a1759c4c73642dd689e344"
+    },
+    {
+      "Name": "sonner-service",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:12:43.2818914Z",
+      "IsCustomized": false,
+      "Hash": "77f5f714891bdc19dcf874d6a8356708102d01a45781b56c9809bbd30595e1ce"
+    },
+    {
+      "Name": "sonner",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T03:12:43.2821095Z",
+      "IsCustomized": false,
+      "Hash": "a00c39cd09566814e70c2f1184db44f97229314500c1213fb4a10302a9d04949"
+    }
+  ],
+  "ProjectType": 3
+}

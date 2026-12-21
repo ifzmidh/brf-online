@@ -83,9 +83,9 @@ public partial class BrfList
         }
     }
 
-    private void OnSearchChanged(string? val)
+    private void OnSearchChanged(string val)
     {
-        _query.Search = val;
+        _query.Search = string.IsNullOrWhiteSpace(val) ? null : val;
         _query.Page = 1;
 
         _searchDebounce?.Cancel();
@@ -113,7 +113,7 @@ public partial class BrfList
         }
     }
 
-    private Task OnStatusChanged(string? val)
+    private Task OnStatusChanged(string val)
     {
         _statusFilter = val;
         _query.Status = Enum.TryParse<BrfStatus>(val, out var parsed) ? parsed : null;
@@ -121,14 +121,14 @@ public partial class BrfList
         return LoadAsync();
     }
 
-    private Task OnDepartmentChanged(string? val)
+    private Task OnDepartmentChanged(string val)
     {
         _query.DepartmentId = string.IsNullOrWhiteSpace(val) ? null : val;
         _query.Page = 1;
         return LoadAsync();
     }
 
-    private Task OnRequestTypeChanged(string? val)
+    private Task OnRequestTypeChanged(string val)
     {
         _query.RequestType = string.IsNullOrWhiteSpace(val) ? null : val;
         _query.Page = 1;
@@ -177,13 +177,13 @@ public partial class BrfList
 
         if (res.IsSuccess)
         {
-            ToastService.Success("Draft dihapus", $"\"{_deleteTarget.Title}\" berhasil dihapus.");
+            Sonner.Success("Draft dihapus", $"\"{_deleteTarget.Title}\" berhasil dihapus.");
             _deleteTarget = null;
             await LoadAsync();
         }
         else
         {
-            ToastService.Error("Gagal menghapus", res.ErrorMessage);
+            Sonner.Error("Gagal menghapus", res.ErrorMessage);
         }
     }
 

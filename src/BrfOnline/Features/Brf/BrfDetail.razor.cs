@@ -90,12 +90,12 @@ public partial class BrfDetail
         if (res.IsSuccess && res.Data is not null)
         {
             SetBrf(res.Data);
-            ToastService.Success("Dokumen difinalisasi", $"Nomor dokumen terbit: {res.Data.DocumentNumber}");
+            Sonner.Success("Dokumen difinalisasi", $"Nomor dokumen terbit: {res.Data.DocumentNumber}");
         }
         else
         {
             _finalizeErrors = new Dictionary<string, string[]>(res.ValidationErrors, StringComparer.OrdinalIgnoreCase);
-            ToastService.Error("Finalisasi gagal", res.ErrorMessage ?? "Dokumen belum lengkap.");
+            Sonner.Error("Finalisasi gagal", res.ErrorMessage ?? "Dokumen belum lengkap.");
         }
     }
 
@@ -117,11 +117,11 @@ public partial class BrfDetail
         if (res.IsSuccess && res.Data is not null)
         {
             SetBrf(res.Data);
-            ToastService.Success("Ulasan tersimpan", $"Status dokumen: {_brf.Status}");
+            Sonner.Success("Ulasan tersimpan", $"Status dokumen: {_brf.Status}");
         }
         else
         {
-            ToastService.Error("Gagal menyimpan ulasan", res.ErrorMessage);
+            Sonner.Error("Gagal menyimpan ulasan", res.ErrorMessage);
         }
     }
 

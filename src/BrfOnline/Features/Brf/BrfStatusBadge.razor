@@ -1,13 +1,20 @@
-<Badge Variant="@Variant">@Status.ToString()</Badge>
+<Badge Variant="@Variant" Class="@ExtraClass">@Status.ToString()</Badge>
 
 @code {
     [Parameter, EditorRequired] public BrfStatus Status { get; set; }
 
-    private string Variant => Status switch
+    private BadgeVariant Variant => Status switch
     {
-        BrfStatus.Final => "final",
-        BrfStatus.Reviewed => "reviewed",
-        BrfStatus.Scored => "scored",
-        _ => "draft"
+        BrfStatus.Final => BadgeVariant.Default,
+        BrfStatus.Reviewed => BadgeVariant.Outline,
+        BrfStatus.Scored => BadgeVariant.Success,
+        _ => BadgeVariant.Secondary
+    };
+
+    private string? ExtraClass => Status switch
+    {
+        BrfStatus.Reviewed => "border-primary/40 bg-primary/10 text-primary",
+        BrfStatus.Scored => "border-success/40 bg-success/15 text-foreground hover:bg-success/20",
+        _ => null
     };
 }

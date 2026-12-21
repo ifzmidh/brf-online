@@ -1,10 +1,10 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using BrfOnline.Components.Models;
 using BrfOnline.Models;
 using BrfModel = BrfOnline.Models.Brf;
 using BrfOnline.Validation;
-using BrfOnline.Components.Ui;
 
 namespace BrfOnline.Features.Brf;
 
@@ -30,12 +30,11 @@ public partial class BrfForm
     private bool _isEdit => Id.HasValue;
     private BrfModel _model = new();
     private LookupData _lookups = new();
-    private IReadOnlyList<MultiSelect.OptionItem> _businessProcessOptions = [];
     private IReadOnlyList<HrisEmployee> _ownerEmployees = [];
     private string? _selectedOwnerId;
     private string? _selectedPicId;
     private Dictionary<string, string[]> _errors = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<Stepper.StepItem> _stepItems = [];
+    private List<StepItem> _stepItems = [];
 
     private int _currentStep;
     private bool _loading = true;
@@ -72,9 +71,6 @@ public partial class BrfForm
         if (lookupRes.IsSuccess && lookupRes.Data is not null)
         {
             _lookups = lookupRes.Data;
-            _businessProcessOptions = _lookups.BusinessProcesses
-                .Select(static bp => new MultiSelect.OptionItem(bp.Id, bp.Name))
-                .ToList();
             _ownerEmployees = _lookups.HrisEmployees
                 .Where(static e => BrfFinalValidator.AllowedOwnerLevels.Contains(e.Level))
                 .ToList();
@@ -115,7 +111,7 @@ public partial class BrfForm
 
     private void RebuildStepItems()
     {
-        var items = new Stepper.StepItem[StepTitles.Length];
+        var items = new List<StepItem>(StepTitles.Length);
         for (var idx = 0; idx < StepTitles.Length; idx++)
         {
             var hasErr = false;
@@ -127,7 +123,12 @@ public partial class BrfForm
                     break;
                 }
             }
-            items[idx] = new Stepper.StepItem(StepTitles[idx], IsCompleted: idx < _currentStep && !hasErr, HasError: hasErr);
+            items.Add(new StepItem
+            {
+                Title = StepTitles[idx],
+                Description = hasErr ? "Perlu dilengkapi" : null,
+                IsCompleted = idx < _currentStep && !hasErr
+            });
         }
         _stepItems = items;
     }
@@ -263,7 +264,7 @@ public partial class BrfForm
         if (stepErrorCount > 0)
         {
             RebuildStepItems();
-            ToastService.Error("Langkah belum lengkap", $"Lengkapi {stepErrorCount} isian wajib pada langkah ini sebelum melanjutkan.");
+            Sonner.Error("Langkah belum lengkap", $"Lengkapi {stepErrorCount} isian wajib pada langkah ini sebelum melanjutkan.");
             return;
         }
 
@@ -277,7 +278,7 @@ public partial class BrfForm
         _validationDebounce?.Dispose();
     }
 
-    private void OnFillDateChanged(string? val)
+    private void OnFillDateChanged(string val)
     {
         if (DateOnly.TryParse(val, out var d))
         {
@@ -286,19 +287,19 @@ public partial class BrfForm
         }
     }
 
-    private void OnQuarterChanged(string? val)
+    private void OnQuarterChanged(string val)
     {
         _model.Estimation.TargetQuarter = int.TryParse(val, out var q) ? q : null;
         MarkDirty();
     }
 
-    private void OnTargetYearChanged(string? val)
+    private void OnTargetYearChanged(string val)
     {
         _model.Estimation.TargetYear = int.TryParse(val, out var y) ? y : null;
         MarkDirty();
     }
 
-    private void OnBudgetChanged(string? val)
+    private void OnBudgetChanged(string val)
     {
         _budgetText = val;
         if (string.IsNullOrWhiteSpace(val))
@@ -339,7 +340,7 @@ public partial class BrfForm
         {
             _errors = ValidationHelpers.ToErrorDictionary(validation);
             RebuildStepItems();
-            ToastService.Error("Validasi Draft gagal", "Lengkapi Usulan Kebutuhan terlebih dahulu.");
+            Sonner.Error("Validasi Draft gagal", "Lengkapi Usulan Kebutuhan terlebih dahulu.");
             return;
         }
 
@@ -352,14 +353,14 @@ public partial class BrfForm
         if (res.IsSuccess && res.Data is not null)
         {
             _isDirty = false;
-            ToastService.Success("Draft tersimpan", $"\"{res.Data.Title}\" berhasil disimpan.");
+            Sonner.Success("Draft tersimpan", $"\"{res.Data.Title}\" berhasil disimpan.");
             Nav.NavigateTo($"/brf/{res.Data.Id}");
         }
         else
         {
             _errors = new Dictionary<string, string[]>(res.ValidationErrors, StringComparer.OrdinalIgnoreCase);
             RebuildStepItems();
-            ToastService.Error("Gagal menyimpan draft", res.ErrorMessage);
+            Sonner.Error("Gagal menyimpan draft", res.ErrorMessage);
         }
     }
 
@@ -378,7 +379,7 @@ public partial class BrfForm
             _finalizeDialogOpen = false;
             _errors = new Dictionary<string, string[]>(saveRes.ValidationErrors, StringComparer.OrdinalIgnoreCase);
             JumpToFirstErrorStep();
-            ToastService.Error("Gagal menyimpan sebelum finalisasi", saveRes.ErrorMessage);
+            Sonner.Error("Gagal menyimpan sebelum finalisasi", saveRes.ErrorMessage);
             return;
         }
 
@@ -392,14 +393,14 @@ public partial class BrfForm
 
         if (finRes.IsSuccess && finRes.Data is not null)
         {
-            ToastService.Success("Dokumen difinalisasi", $"Nomor dokumen terbit: {finRes.Data.DocumentNumber}");
+            Sonner.Success("Dokumen difinalisasi", $"Nomor dokumen terbit: {finRes.Data.DocumentNumber}");
             Nav.NavigateTo($"/brf/{finRes.Data.Id}");
         }
         else
         {
             _errors = new Dictionary<string, string[]>(finRes.ValidationErrors, StringComparer.OrdinalIgnoreCase);
             JumpToFirstErrorStep();
-            ToastService.Error("Finalisasi gagal", finRes.ErrorMessage ?? "Periksa kembali isian yang belum lengkap.");
+            Sonner.Error("Finalisasi gagal", finRes.ErrorMessage ?? "Periksa kembali isian yang belum lengkap.");
         }
     }
 

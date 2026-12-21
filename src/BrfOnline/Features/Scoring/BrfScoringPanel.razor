@@ -1,6 +1,6 @@
 @using BrfOnline.Services.Scoring
 @inject IBrfApiClient ApiClient
-@inject ToastService ToastService
+@inject SonnerService Sonner
 
 @if (_loading)
 {
@@ -13,12 +13,9 @@
 }
 else if (!string.IsNullOrWhiteSpace(_error))
 {
-    <Alert Variant="destructive" IconName="alert-circle">
-        <AlertTitle>Gagal memuat penilaian</AlertTitle>
-        <AlertDescription>
-            <p>@_error</p>
-            <Button Variant="outline" Size="sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
-        </AlertDescription>
+    <Alert Variant="AlertVariant.Destructive" Title="Gagal memuat penilaian">
+        <p>@_error</p>
+        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
     </Alert>
 }
 else
@@ -26,12 +23,11 @@ else
     <div class="space-y-6">
         @if (_hasCriteriaChanged)
         {
-            <Alert Variant="info" IconName="info">
-                <AlertTitle>Snapshot Penilaian</AlertTitle>
-                <AlertDescription Class="flex flex-wrap items-center gap-2">
-                    <Badge Variant="outline" Size="sm">Kriteria telah berubah sejak penilaian</Badge>
+            <Alert Variant="AlertVariant.Info" Title="Snapshot Penilaian">
+                <div class="flex flex-wrap items-center gap-2">
+                    <Badge Variant="BadgeVariant.Outline" Class="px-2 py-0.5 text-[11px]">Kriteria telah berubah sejak penilaian</Badge>
                     <span>Nilai resmi tetap menggunakan bobot dan skala saat penilaian dilakukan.</span>
-                </AlertDescription>
+                </div>
             </Alert>
         }
 
@@ -39,12 +35,9 @@ else
             <Authorized>
                 @if (Brf.Status is not (BrfStatus.Reviewed or BrfStatus.Scored))
                 {
-                    <Alert Variant="info" IconName="info">
-                        <AlertTitle>Belum Siap Dinilai</AlertTitle>
-                        <AlertDescription>
-                            Penilaian hanya dapat dilakukan pada dokumen berstatus <strong>Reviewed</strong> atau <strong>Scored</strong>.
-                            Silakan isi Kesimpulan &amp; Rekomendasi terlebih dahulu.
-                        </AlertDescription>
+                    <Alert Variant="AlertVariant.Info" Title="Belum Siap Dinilai">
+                        Penilaian hanya dapat dilakukan pada dokumen berstatus <strong>Reviewed</strong> atau <strong>Scored</strong>.
+                        Silakan isi Kesimpulan &amp; Rekomendasi terlebih dahulu.
                     </Alert>
                 }
                 else
@@ -58,7 +51,7 @@ else
                                 <p class="text-3xl font-bold text-primary">@previewScore.ToString("0.##") <span class="text-sm font-normal text-muted-foreground">/ 100</span></p>
                             </div>
                             <div class="w-full space-y-1.5 sm:w-64">
-                                <Progress Value="@((double)previewScore)" Variant="@(previewScore >= 70 ? "success" : "default")" />
+                                <Progress Value="@((int)Math.Round(previewScore))" Height="0.5rem" />
                                 @if (_savedScore is not null)
                                 {
                                     <p class="text-right text-xs text-muted-foreground">
@@ -72,16 +65,16 @@ else
                     @foreach (var criterion in _activeCriteria)
                     {
                         var entry = _entryByCriterion[criterion.Id];
-                        var radioOptions = _radioOptionsByCriterion[criterion.Id];
+                        var levels = _levelsByCriterion[criterion.Id];
 
                         <Card @key="criterion.Id">
                             <CardHeader Class="pb-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
-                                        <Badge Variant="outline" Size="sm">@criterion.Code</Badge>
+                                        <Badge Variant="BadgeVariant.Outline" Class="px-2 py-0.5 text-[11px]">@criterion.Code</Badge>
                                         <CardTitle Class="text-base">@criterion.Name</CardTitle>
                                     </div>
-                                    <Badge Variant="secondary">Bobot @criterion.Weight.ToString("0.##")%</Badge>
+                                    <Badge Variant="BadgeVariant.Secondary">Bobot @criterion.Weight.ToString("0.##")%</Badge>
                                 </div>
                                 @if (!string.IsNullOrWhiteSpace(criterion.Description))
                                 {
@@ -89,14 +82,30 @@ else
                                 }
                             </CardHeader>
                             <CardContent Class="space-y-4">
-                                <RadioGroup TValue="int"
-                                            Options="radioOptions"
-                                            Value="@entry.Value"
-                                            ValueChanged="@(v => entry.Value = v)" />
+                                <RadioGroup Value="@entry.Value.ToString()"
+                                            ValueChanged="@(v => entry.Value = int.TryParse(v, out var n) ? n : 0)"
+                                            Class="grid gap-2">
+                                    @foreach (var lvl in levels)
+                                    {
+                                        var selected = entry.Value == lvl.Value;
+                                        <div @key="lvl.Value"
+                                             class="@Shell.Cn("rounded-lg border px-3 py-2 transition-colors", selected ? "border-primary bg-primary/5" : "border-border hover:bg-accent/50")">
+                                            <RadioGroupItem Value="@lvl.Value.ToString()" Class="items-start">
+                                                <span class="block text-sm font-medium text-foreground">@lvl.Label</span>
+                                                @if (!string.IsNullOrWhiteSpace(lvl.Description))
+                                                {
+                                                    <span class="mt-0.5 block text-xs font-normal text-muted-foreground">@lvl.Description</span>
+                                                }
+                                            </RadioGroupItem>
+                                        </div>
+                                    }
+                                </RadioGroup>
 
-                                <FormField Label="Catatan Kriteria (Opsional)">
-                                    <Input @bind-Value="entry.Note" Placeholder="Alasan pemberian nilai pada kriteria ini..." />
-                                </FormField>
+                                <Field Label="Catatan Kriteria (Opsional)">
+                                    <Input Value="@(entry.Note ?? "")"
+                                           ValueChanged="@(v => entry.Note = v)"
+                                           Placeholder="Alasan pemberian nilai pada kriteria ini..." />
+                                </Field>
                             </CardContent>
                         </Card>
                     }
@@ -104,11 +113,14 @@ else
                     <Card>
                         <CardHeader><CardTitle Class="text-base">Catatan Penilaian Umum</CardTitle></CardHeader>
                         <CardContent>
-                            <Textarea @bind-Value="_generalNote" Rows="3" Placeholder="Ringkasan catatan penilaian Business Solution..." />
+                            <Textarea Value="@(_generalNote ?? "")"
+                                      ValueChanged="@(v => _generalNote = v)"
+                                      rows="3"
+                                      Placeholder="Ringkasan catatan penilaian Business Solution..." />
                         </CardContent>
                         <CardFooter Class="justify-end border-t pt-4">
-                            <Button Loading="_saving" Disabled="@(!AllCriteriaSelected)" OnClick="SaveScoreAsync">
-                                <Icon Name="check" Size="sm" />
+                            <Button Class="gap-1.5" IsLoading="_saving" Disabled="@(!AllCriteriaSelected)" OnClick="SaveScoreAsync">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5" /></svg>
                                 <span>Simpan Penilaian (@previewScore.ToString("0.##"))</span>
                             </Button>
                         </CardFooter>
@@ -118,7 +130,7 @@ else
             <NotAuthorized>
                 @if (_savedScore is null)
                 {
-                    <EmptyState Title="Belum ada penilaian" Description="Skor akan tersedia setelah Business Solution melakukan penilaian." />
+                    <EmptyState Title="Belum ada penilaian" Description="Skor akan tersedia setelah Business Solution melakukan penilaian." Class="rounded-xl border border-dashed bg-card/50" />
                 }
                 else
                 {
@@ -126,7 +138,7 @@ else
                         <CardHeader>
                             <div class="flex items-center justify-between">
                                 <div>
-                                    <CardTitle>Total Skor Resmi: @_savedScore.TotalScore.ToString("0.##") / 100</CardTitle>
+                                    <CardTitle Class="text-lg">Total Skor Resmi: @_savedScore.TotalScore.ToString("0.##") / 100</CardTitle>
                                     <CardDescription>Dinilai oleh @_savedScore.ScoredBy pada @_savedScore.ScoredAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</CardDescription>
                                 </div>
                                 <BrfStatusBadge Status="Brf.Status" />
@@ -143,7 +155,7 @@ else
                                             <p class="text-xs text-muted-foreground">Catatan: @entry.Note</p>
                                         }
                                     </div>
-                                    <Badge Variant="secondary">@entry.Value / @entry.MaxValue</Badge>
+                                    <Badge Variant="BadgeVariant.Secondary">@entry.Value / @entry.MaxValue</Badge>
                                 </div>
                             }
                         </CardContent>
@@ -162,7 +174,7 @@ else
     private List<ScoreCriterion> _activeCriteria = [];
     private List<ScoreEntry> _draftEntries = [];
     private readonly Dictionary<Guid, ScoreEntry> _entryByCriterion = [];
-    private readonly Dictionary<Guid, IReadOnlyList<RadioGroup<int>.Option>> _radioOptionsByCriterion = [];
+    private readonly Dictionary<Guid, List<ScoreLevel>> _levelsByCriterion = [];
     private BrfScore? _savedScore;
     private bool _hasCriteriaChanged;
     private string? _generalNote;
@@ -205,7 +217,7 @@ else
 
         _draftEntries = new List<ScoreEntry>(_activeCriteria.Count);
         _entryByCriterion.Clear();
-        _radioOptionsByCriterion.Clear();
+        _levelsByCriterion.Clear();
 
         var savedByCriterion = _savedScore?.Entries.ToDictionary(static e => e.CriterionId);
 
@@ -225,10 +237,7 @@ else
             };
             _draftEntries.Add(entry);
             _entryByCriterion[c.Id] = entry;
-            _radioOptionsByCriterion[c.Id] = c.Levels
-                .OrderBy(static l => l.Value)
-                .Select(static l => new RadioGroup<int>.Option(l.Value, l.Label, l.Description))
-                .ToList();
+            _levelsByCriterion[c.Id] = c.Levels.OrderBy(static l => l.Value).ToList();
         }
 
         _loading = false;
@@ -238,7 +247,7 @@ else
     {
         if (!AllCriteriaSelected)
         {
-            ToastService.Error("Penilaian belum lengkap", "Pilih nilai untuk seluruh kriteria aktif.");
+            Sonner.Error("Penilaian belum lengkap", "Pilih nilai untuk seluruh kriteria aktif.");
             return;
         }
 
@@ -265,12 +274,12 @@ else
         {
             _savedScore = res.Data;
             _hasCriteriaChanged = ScoreCalculator.HasCriteriaChanged(_savedScore, _allCriteria);
-            ToastService.Success("Penilaian tersimpan", $"Skor resmi: {res.Data.TotalScore:0.##} / 100");
+            Sonner.Success("Penilaian tersimpan", $"Skor resmi: {res.Data.TotalScore:0.##} / 100");
             await OnScoreSaved.InvokeAsync(res.Data);
         }
         else
         {
-            ToastService.Error("Gagal menyimpan penilaian", res.ErrorMessage);
+            Sonner.Error("Gagal menyimpan penilaian", res.ErrorMessage);
         }
     }
 }

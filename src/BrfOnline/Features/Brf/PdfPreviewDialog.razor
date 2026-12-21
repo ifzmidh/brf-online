@@ -1,14 +1,17 @@
 @implements IAsyncDisposable
 @inject IBrfApiClient ApiClient
 @inject IJSRuntime JS
-@inject ToastService ToastService
+@inject SonnerService Sonner
 
-<Dialog Open="Open"
-        OpenChanged="HandleOpenChanged"
-        Size="full"
-        Title="@($"Pratinjau PDF: {DocumentTitle}")"
-        Description="@(string.IsNullOrWhiteSpace(DocumentNumber) ? "Dokumen Draft (belum bernomor)" : $"No. Dokumen: {DocumentNumber}")">
-    <ChildContent>
+<Dialog Open="Open" OpenChanged="HandleOpenChanged">
+    <DialogContent Class="max-w-5xl">
+        <DialogHeader>
+            <DialogTitle>Pratinjau PDF: @DocumentTitle</DialogTitle>
+            <DialogDescription>
+                @(string.IsNullOrWhiteSpace(DocumentNumber) ? "Dokumen Draft (belum bernomor)" : $"No. Dokumen: {DocumentNumber}")
+            </DialogDescription>
+        </DialogHeader>
+
         @if (_loading)
         {
             <div class="space-y-3">
@@ -18,12 +21,9 @@
         }
         else if (!string.IsNullOrWhiteSpace(_error))
         {
-            <Alert Variant="destructive" IconName="alert-circle">
-                <AlertTitle>Gagal memuat PDF</AlertTitle>
-                <AlertDescription>
-                    <p>@_error</p>
-                    <Button Variant="outline" Size="sm" Class="mt-3" OnClick="LoadPdfAsync">Coba Lagi</Button>
-                </AlertDescription>
+            <Alert Variant="AlertVariant.Destructive" Title="Gagal memuat PDF">
+                <p>@_error</p>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3" OnClick="LoadPdfAsync">Coba Lagi</Button>
             </Alert>
         }
         else if (!string.IsNullOrWhiteSpace(_objectUrl))
@@ -32,14 +32,15 @@
                     title="Pratinjau Dokumen PDF BRF"
                     class="h-[68vh] w-full rounded-md border bg-white"></iframe>
         }
-    </ChildContent>
-    <Footer>
-        <Button Variant="outline" OnClick="() => HandleOpenChanged(false)">Tutup</Button>
-        <Button Disabled="@(_pdfBytes is null || _loading)" OnClick="DownloadPdfAsync">
-            <Icon Name="download" Size="sm" />
-            <span>Download PDF</span>
-        </Button>
-    </Footer>
+
+        <DialogFooter>
+            <Button Variant="ButtonVariant.Outline" OnClick="() => HandleOpenChanged(false)">Tutup</Button>
+            <Button Class="gap-1.5" Disabled="@(_pdfBytes is null || _loading)" OnClick="DownloadPdfAsync">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
+                <span>Download PDF</span>
+            </Button>
+        </DialogFooter>
+    </DialogContent>
 </Dialog>
 
 @code {
@@ -95,7 +96,7 @@
             : $"{DocumentNumber.Replace('/', '-')}.pdf";
 
         await JS.InvokeVoidAsync("brfInterop.downloadFromBytes", safeName, "application/pdf", _pdfBytes);
-        ToastService.Success("PDF diunduh", safeName);
+        Sonner.Success("PDF diunduh", safeName);
     }
 
     private async Task HandleOpenChanged(bool next)
@@ -118,7 +119,6 @@
             }
             catch
             {
-                // Abaikan jika runtime sedang dispose
             }
             _objectUrl = null;
         }
