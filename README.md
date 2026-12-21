@@ -1,13 +1,24 @@
 # BRF Online
 
-Starter repository generated from the .NET 10 Blazor WebAssembly standalone app template.
+Aplikasi pengajuan dan evaluasi Business Requirement Form (BRF), dibangun dengan Blazor WebAssembly di .NET 10.
 
-## Requirements
+## Persyaratan
 
 - .NET 10 SDK
+- Node.js dan npm
 
-## Run locally
+## Menjalankan aplikasi
+
+Dari root repository:
 
 ```powershell
-dotnet run
+dotnet run --project src/BrfOnline/BrfOnline.csproj
+```
+
+Tailwind CSS dibangun otomatis oleh target build proyek melalui npm.
+
+## Menjalankan test
+
+```powershell
+dotnet test tests/BrfOnline.Tests/BrfOnline.Tests.csproj
 ```
