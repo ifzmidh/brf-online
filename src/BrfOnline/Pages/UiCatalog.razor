@@ -1,0 +1,244 @@
+@page "/ui"
+@inject ToastService ToastService
+
+<PageTitle>Katalog Komponen UI - BRF Online</PageTitle>
+
+<div class="space-y-8">
+    <div class="border-b pb-4">
+        <h1 class="text-2xl font-bold tracking-tight">Katalog Komponen UI</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+            Komponen antarmuka standar aplikasi BRF Online dalam mode terang dan gelap.
+        </p>
+    </div>
+
+    <!-- Buttons & Badges -->
+    <Card>
+        <CardHeader>
+            <CardTitle>Button &amp; Badge</CardTitle>
+            <CardDescription>Varian tombol, ukuran, state loading, serta badge status BRF.</CardDescription>
+        </CardHeader>
+        <CardContent Class="space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <Button Variant="default">Primary</Button>
+                <Button Variant="secondary">Secondary</Button>
+                <Button Variant="outline">Outline</Button>
+                <Button Variant="ghost">Ghost</Button>
+                <Button Variant="destructive">Destructive</Button>
+                <Button Variant="link">Link</Button>
+                <Button Loading="true">Menyimpan</Button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <Button Size="sm">Small</Button>
+                <Button Size="default">Default</Button>
+                <Button Size="lg">Large</Button>
+                <Button Size="icon" aria-label="Tambah"><Icon Name="plus" Size="sm" /></Button>
+            </div>
+            <Separator />
+            <div class="flex flex-wrap items-center gap-2">
+                <Badge Variant="draft">Draft</Badge>
+                <Badge Variant="final">Final</Badge>
+                <Badge Variant="reviewed">Reviewed</Badge>
+                <Badge Variant="scored">Scored</Badge>
+                <Badge Variant="destructive">Ditolak / Error</Badge>
+                <Badge Variant="outline">Outline</Badge>
+            </div>
+        </CardContent>
+    </Card>
+
+    <!-- Form Controls -->
+    <Card>
+        <CardHeader>
+            <CardTitle>Kontrol Formulir</CardTitle>
+            <CardDescription>FormField, Input, Textarea, Select, MultiSelect, Checkbox, Switch, RadioGroup.</CardDescription>
+        </CardHeader>
+        <CardContent Class="grid gap-6 md:grid-cols-2">
+            <FormField Label="Usulan Kebutuhan" For="cat-title" Required="true" Description="Judul singkat kebutuhan bisnis.">
+                <Input Id="cat-title" @bind-Value="_sampleTitle" Placeholder="Contoh: Portal Monitoring Produksi" />
+            </FormField>
+
+            <FormField Label="Jenis Kebutuhan" For="cat-type" Error="@_sampleError">
+                <Select Id="cat-type" @bind-Value="_sampleType" Placeholder="Pilih jenis...">
+                    <SelectItem Value="New Application" Label="New Application" />
+                    <SelectItem Value="Enhancement" Label="Enhancement" />
+                    <SelectItem Value="Integration" Label="Integration" />
+                </Select>
+            </FormField>
+
+            <FormField Label="Latar Belakang" For="cat-bg" Class="md:col-span-2">
+                <Textarea Id="cat-bg" @bind-Value="_sampleDesc" Placeholder="Jelaskan kebutuhan bisnis..." />
+            </FormField>
+
+            <FormField Label="Mendukung Proses Bisnis (MultiSelect)">
+                <MultiSelect Options="_multiOptions" @bind-SelectedValues="_selectedMulti" />
+            </FormField>
+
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center gap-6 pt-2">
+                    <Checkbox @bind-Checked="_sampleCheck">Setuju dengan ketentuan</Checkbox>
+                    <Switch @bind-Checked="_sampleSwitch">Aktifkan notifikasi</Switch>
+                </div>
+                <FormField Label="Frekuensi Penggunaan">
+                    <RadioGroup TValue="string" Options="_radioOptions" @bind-Value="_selectedRadio" Orientation="horizontal" />
+                </FormField>
+            </div>
+        </CardContent>
+    </Card>
+
+    <!-- Stepper -->
+    <Card>
+        <CardHeader>
+            <CardTitle>Stepper</CardTitle>
+            <CardDescription>Horizontal di desktop, vertikal di mobile, mendukung status selesai &amp; error.</CardDescription>
+        </CardHeader>
+        <CardContent Class="space-y-4">
+            <Stepper Steps="_steps" @bind-CurrentStep="_currentStep" />
+            <div class="flex justify-end gap-2">
+                <Button Variant="outline" Size="sm" Disabled="@(_currentStep <= 0)" OnClick="() => _currentStep--">Sebelumnya</Button>
+                <Button Size="sm" Disabled="@(_currentStep >= _steps.Count - 1)" OnClick="() => _currentStep++">Berikutnya</Button>
+            </div>
+        </CardContent>
+    </Card>
+
+    <!-- Tabs, Progress, Alert, Skeleton -->
+    <Card>
+        <CardHeader>
+            <CardTitle>Tabs, Progress, Alert &amp; Skeleton</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <Tabs @bind-ActiveTab="_activeTab">
+                <TabItem Value="alerts" Title="Alert &amp; Progress">
+                    <div class="space-y-4">
+                        <Alert Variant="info" IconName="info">
+                            <AlertTitle>Informasi</AlertTitle>
+                            <AlertDescription>Total bobot kriteria aktif harus tepat 100%.</AlertDescription>
+                        </Alert>
+                        <Alert Variant="destructive" IconName="alert-circle">
+                            <AlertTitle>Validasi Gagal</AlertTitle>
+                            <AlertDescription>Lengkapi seluruh field wajib sebelum finalisasi.</AlertDescription>
+                        </Alert>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-xs font-medium">
+                                <span>Bobot Kriteria</span>
+                                <span>100%</span>
+                            </div>
+                            <Progress Value="100" Variant="success" />
+                        </div>
+                    </div>
+                </TabItem>
+                <TabItem Value="skeleton" Title="Skeleton &amp; EmptyState">
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <Skeleton Class="h-4 w-2/3" />
+                            <Skeleton Class="h-4 w-1/2" />
+                        </div>
+                        <EmptyState Title="Belum ada data" Description="Data akan muncul setelah BRF ditambahkan." />
+                    </div>
+                </TabItem>
+            </Tabs>
+        </CardContent>
+    </Card>
+
+    <!-- Table & Pagination -->
+    <Card>
+        <CardHeader>
+            <CardTitle>Table &amp; Pagination</CardTitle>
+        </CardHeader>
+        <CardContent Class="space-y-4">
+            <Table StickyHeader="true">
+                <Header>
+                    <tr>
+                        <th class="h-10 px-4 text-left font-medium text-muted-foreground">No. Dokumen</th>
+                        <th class="h-10 px-4 text-left font-medium text-muted-foreground">Usulan</th>
+                        <th class="h-10 px-4 text-left font-medium text-muted-foreground">Status</th>
+                    </tr>
+                </Header>
+                <ChildContent>
+                    <tr>
+                        <td class="p-4 font-mono text-xs">BRF/2026/0001</td>
+                        <td class="p-4 font-medium">Digitalisasi Pelaporan Operasi</td>
+                        <td class="p-4"><Badge Variant="final">Final</Badge></td>
+                    </tr>
+                    <tr>
+                        <td class="p-4 font-mono text-xs">-</td>
+                        <td class="p-4 font-medium">Dashboard Monitoring Sumur</td>
+                        <td class="p-4"><Badge Variant="draft">Draft</Badge></td>
+                    </tr>
+                </ChildContent>
+            </Table>
+            <Pagination CurrentPage="_page" TotalPages="4" TotalItems="36" PageChanged="p => _page = p" />
+        </CardContent>
+    </Card>
+
+    <!-- Dialog, AlertDialog, Dropdown, Tooltip, Toast -->
+    <Card>
+        <CardHeader>
+            <CardTitle>Overlay &amp; Notifikasi</CardTitle>
+            <CardDescription>Dialog (tutup dengan Esc), AlertDialog, DropdownMenu, Tooltip, dan Toast Sonner-style.</CardDescription>
+        </CardHeader>
+        <CardContent Class="flex flex-wrap gap-3">
+            <Button Variant="outline" OnClick="() => _dialogOpen = true">Buka Dialog</Button>
+            <Button Variant="destructive" OnClick="() => _alertOpen = true">Buka AlertDialog</Button>
+            <Button Variant="secondary" OnClick="@(() => ToastService.Success("Tersimpan", "Draft BRF berhasil disimpan."))">Toast Sukses</Button>
+            <Button Variant="outline" OnClick="@(() => ToastService.Error("Gagal", "Terjadi kesalahan validasi."))">Toast Error</Button>
+            <Tooltip Text="Contoh tooltip aksesibel">
+                <Button Variant="ghost">Arahkan ke sini (Tooltip)</Button>
+            </Tooltip>
+        </CardContent>
+    </Card>
+</div>
+
+<Dialog @bind-Open="_dialogOpen" Title="Contoh Dialog" Description="Tekan tombol Esc atau klik di luar dialog untuk menutup.">
+    <ChildContent>
+        <p class="text-sm text-muted-foreground">Konten dialog tampil dengan gaya shadcn/ui.</p>
+    </ChildContent>
+    <Footer>
+        <Button Variant="outline" OnClick="() => _dialogOpen = false">Tutup</Button>
+        <Button OnClick="() => _dialogOpen = false">Simpan</Button>
+    </Footer>
+</Dialog>
+
+<AlertDialog @bind-Open="_alertOpen"
+             Title="Hapus Draft BRF?"
+             Description="Tindakan ini tidak dapat dibatalkan."
+             ConfirmText="Ya, Hapus"
+             ConfirmVariant="destructive"
+             OnConfirm="() => _alertOpen = false" />
+
+@code {
+    private string? _sampleTitle = "Sistem Pelaporan HSE Terpadu";
+    private string? _sampleType = "New Application";
+    private string? _sampleDesc;
+    private string? _sampleError = "Contoh pesan error validasi.";
+    private bool _sampleCheck = true;
+    private bool _sampleSwitch;
+    private string? _selectedRadio = "Daily";
+    private int _currentStep = 1;
+    private string _activeTab = "alerts";
+    private int _page = 1;
+    private bool _dialogOpen;
+    private bool _alertOpen;
+
+    private List<string> _selectedMulti = ["RASCI-01"];
+
+    private readonly IReadOnlyList<MultiSelect.OptionItem> _multiOptions =
+    [
+        new("RASCI-01", "Eksplorasi & Pengembangan"),
+        new("RASCI-02", "Operasi Produksi"),
+        new("RASCI-03", "HSSE & Keberlanjutan")
+    ];
+
+    private readonly IReadOnlyList<RadioGroup<string>.Option> _radioOptions =
+    [
+        new("Daily", "Harian", "Digunakan setiap hari"),
+        new("Weekly", "Mingguan", "Digunakan tiap minggu"),
+        new("Monthly", "Bulanan", "Laporan bulanan")
+    ];
+
+    private readonly IReadOnlyList<Stepper.StepItem> _steps =
+    [
+        new("Informasi Umum", "Selesai", IsCompleted: true),
+        new("Deskripsi Kebutuhan", "Sedang diisi"),
+        new("Data Pendukung", "Perlu perhatian", HasError: true),
+        new("Review & Finalisasi", "Menunggu")
+    ];
+}

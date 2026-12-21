@@ -1,0 +1,249 @@
+@page "/admin/criteria"
+@attribute [Authorize(Policy = Permissions.CriteriaManage)]
+@inject IBrfApiClient ApiClient
+@inject ToastService ToastService
+
+<PageTitle>Kriteria Penilaian - BRF Online</PageTitle>
+
+<div class="space-y-6">
+    <div class="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Kriteria Penilaian BRF</h1>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Kelola kriteria, bobot (%), dan deskripsi skala penilaian. Total bobot kriteria aktif wajib tepat 100%.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <Button Variant="outline" OnClick="AddCriterion">
+                <Icon Name="plus" Size="sm" />
+                <span>Tambah Kriteria</span>
+            </Button>
+            <Button Loading="_saving" Disabled="@(_loading || ActiveWeight != 100m)" OnClick="SaveAsync">
+                <Icon Name="check" Size="sm" />
+                <span>Simpan Perubahan</span>
+            </Button>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <Card>
+            <CardContent Class="space-y-3 pt-6">
+                <Skeleton Class="h-6 w-1/3" />
+                <Skeleton Class="h-32 w-full" />
+            </CardContent>
+        </Card>
+    }
+    else if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <Alert Variant="destructive" IconName="alert-circle">
+            <AlertTitle>Gagal memuat kriteria</AlertTitle>
+            <AlertDescription>
+                <p>@_error</p>
+                <Button Variant="outline" Size="sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
+            </AlertDescription>
+        </Alert>
+    }
+    else
+    {
+        <!-- Total Bobot Progress -->
+        <Card>
+            <CardContent Class="space-y-3 pt-6">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="font-medium">Total Bobot Kriteria Aktif</span>
+                    <span class="@(ActiveWeight == 100m ? "font-bold text-foreground" : "font-bold text-destructive")">
+                        @ActiveWeight.ToString("0.##")% / 100%
+                    </span>
+                </div>
+                <Progress Value="@((double)Math.Min(100m, ActiveWeight))"
+                          Variant="@(ActiveWeight == 100m ? "success" : "destructive")" />
+                @if (ActiveWeight != 100m)
+                {
+                    <p class="text-xs font-medium text-destructive">
+                        Total bobot kriteria aktif harus tepat 100% sebelum dapat disimpan (selisih: @((100m - ActiveWeight).ToString("+0.##;-0.##;0"))%).
+                    </p>
+                }
+            </CardContent>
+        </Card>
+
+        @if (_criteria.Count == 0)
+        {
+            <EmptyState Title="Belum ada kriteria" Description="Tambahkan kriteria penilaian terlebih dahulu." />
+        }
+        else
+        {
+            <div class="space-y-4">
+                @foreach (var item in _criteria.OrderBy(c => c.SortOrder))
+                {
+                    <Card>
+                        <CardHeader Class="pb-3">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex items-center gap-2">
+                                    <Badge Variant="outline" Size="sm">@item.Code</Badge>
+                                    <CardTitle Class="text-base">@item.Name</CardTitle>
+                                    @if (!item.IsActive)
+                                    {
+                                        <Badge Variant="secondary" Size="sm">Nonaktif</Badge>
+                                    }
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <Switch @bind-Checked="item.IsActive">Aktif</Switch>
+                                    <Button Variant="outline" Size="sm" OnClick="() => OpenLevelEditor(item)">
+                                        Atur Level (@item.Levels.Count)
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent Class="grid gap-4 sm:grid-cols-12">
+                            <FormField Label="Kode" Class="sm:col-span-2">
+                                <Input @bind-Value="item.Code" />
+                            </FormField>
+                            <FormField Label="Nama Kriteria" Class="sm:col-span-4">
+                                <Input @bind-Value="item.Name" />
+                            </FormField>
+                            <FormField Label="Bobot (%)" Class="sm:col-span-2">
+                                <Input Type="number"
+                                       Value="@item.Weight.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                       ValueChanged="@(v => OnWeightChanged(item, v))" />
+                            </FormField>
+                            <FormField Label="Urutan" Class="sm:col-span-2">
+                                <Input Type="number"
+                                       Value="@item.SortOrder.ToString()"
+                                       ValueChanged="@(v => OnSortOrderChanged(item, v))" />
+                            </FormField>
+                            <FormField Label="Deskripsi" Class="sm:col-span-12">
+                                <Input @bind-Value="item.Description" Placeholder="Penjelasan kriteria..." />
+                            </FormField>
+                        </CardContent>
+                    </Card>
+                }
+            </div>
+        }
+    }
+</div>
+
+<Dialog @bind-Open="_levelDialogOpen"
+        Size="lg"
+        Title="@($"Skala Level: {_editingCriterion?.Name}")"
+        Description="Atur label dan deskripsi untuk setiap tingkat nilai (1..N).">
+    <ChildContent>
+        @if (_editingCriterion is not null)
+        {
+            <div class="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+                @foreach (var lvl in _editingCriterion.Levels.OrderBy(l => l.Value))
+                {
+                    <div class="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
+                        <div class="flex items-center font-mono text-sm font-bold sm:col-span-1">
+                            @lvl.Value
+                        </div>
+                        <FormField Label="Label" Class="sm:col-span-4">
+                            <Input @bind-Value="lvl.Label" />
+                        </FormField>
+                        <FormField Label="Deskripsi" Class="sm:col-span-7">
+                            <Input @bind-Value="lvl.Description" />
+                        </FormField>
+                    </div>
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <Button OnClick="() => _levelDialogOpen = false">Selesai</Button>
+    </Footer>
+</Dialog>
+
+@code {
+    private List<ScoreCriterion> _criteria = [];
+    private bool _loading = true;
+    private bool _saving;
+    private string? _error;
+
+    private ScoreCriterion? _editingCriterion;
+    private bool _levelDialogOpen;
+
+    private decimal ActiveWeight => _criteria.Where(c => c.IsActive).Sum(c => c.Weight);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        var res = await ApiClient.GetCriteriaAsync();
+        if (res.IsSuccess && res.Data is not null)
+        {
+            _criteria = res.Data;
+        }
+        else
+        {
+            _error = res.ErrorMessage ?? "Gagal memuat kriteria.";
+        }
+        _loading = false;
+    }
+
+    private void AddCriterion()
+    {
+        var nextOrder = _criteria.Count > 0 ? _criteria.Max(c => c.SortOrder) + 1 : 1;
+        _criteria.Add(new ScoreCriterion
+        {
+            Id = Guid.NewGuid(),
+            Code = $"K{nextOrder}",
+            Name = "Kriteria Baru (PLACEHOLDER)",
+            Description = "Deskripsi kriteria baru",
+            Weight = 0,
+            SortOrder = nextOrder,
+            IsActive = true,
+            Levels =
+            [
+                new() { Value = 1, Label = "1 - Sangat Rendah", Description = "Minimal" },
+                new() { Value = 2, Label = "2 - Rendah", Description = "Terbatas" },
+                new() { Value = 3, Label = "3 - Sedang", Description = "Cukup" },
+                new() { Value = 4, Label = "4 - Tinggi", Description = "Besar" },
+                new() { Value = 5, Label = "5 - Sangat Tinggi", Description = "Strategis" }
+            ]
+        });
+    }
+
+    private static void OnWeightChanged(ScoreCriterion item, string? val)
+    {
+        if (decimal.TryParse(val, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var w))
+        {
+            item.Weight = Math.Max(0, w);
+        }
+    }
+
+    private static void OnSortOrderChanged(ScoreCriterion item, string? val)
+    {
+        if (int.TryParse(val, out var order))
+        {
+            item.SortOrder = order;
+        }
+    }
+
+    private void OpenLevelEditor(ScoreCriterion item)
+    {
+        _editingCriterion = item;
+        _levelDialogOpen = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (ActiveWeight != 100m) return;
+        _saving = true;
+        var res = await ApiClient.SaveCriteriaAsync(_criteria.OrderBy(c => c.SortOrder).ToList());
+        _saving = false;
+
+        if (res.IsSuccess && res.Data is not null)
+        {
+            _criteria = res.Data;
+            ToastService.Success("Kriteria tersimpan", "Perubahan kriteria dan bobot berhasil disimpan.");
+        }
+        else
+        {
+            ToastService.Error("Gagal menyimpan kriteria", res.ErrorMessage);
+        }
+    }
+}
