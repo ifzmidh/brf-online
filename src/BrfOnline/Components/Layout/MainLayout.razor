@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject NavigationManager Nav
 @inject MockAuthenticationStateProvider AuthProvider
 @inject ToastService ToastService
@@ -6,8 +7,8 @@
 <div class="flex h-screen overflow-hidden bg-background text-foreground">
     @if (_mobileOpen)
     {
-        <div class="fixed inset-0 z-40 bg-background/80 backdrop-blur-xs md:hidden"
-             @onclick="() => _mobileOpen = false"></div>
+        <div class="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] md:hidden"
+             @onclick="CloseMobile"></div>
     }
 
     <!-- Sidebar -->
@@ -22,12 +23,13 @@
                     <span class="truncate text-[11px] opacity-75">Input &amp; Export</span>
                 </div>
             }
-            <button type="button"
+            <Button Variant="ghost"
+                    Size="icon"
+                    Class="ml-auto h-7 w-7 text-sidebar-foreground hover:bg-white/10 hover:text-white md:hidden"
                     aria-label="Tutup menu"
-                    class="ml-auto rounded-md p-1 hover:bg-white/10 md:hidden"
-                    @onclick="() => _mobileOpen = false">
+                    OnClick="CloseMobile">
                 <Icon Name="x" Size="sm" />
-            </button>
+            </Button>
         </div>
 
         <nav class="flex-1 space-y-1 overflow-y-auto p-2.5">
@@ -65,25 +67,26 @@
                 </NavLink>
             </AuthorizeView>
         </nav>
-
     </aside>
 
     <!-- Main Area -->
     <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-card/95 px-4 backdrop-blur-xs md:px-6">
             <div class="flex items-center gap-2">
-                <button type="button"
+                <Button Variant="ghost"
+                        Size="icon"
+                        Class="h-8 w-8 text-muted-foreground md:hidden"
                         aria-label="Buka menu navigasi"
-                        class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
-                        @onclick="() => _mobileOpen = true">
+                        OnClick="OpenMobile">
                     <Icon Name="menu" Size="lg" />
-                </button>
-                <button type="button"
+                </Button>
+                <Button Variant="ghost"
+                        Size="icon"
+                        Class="hidden h-8 w-8 text-muted-foreground md:inline-flex"
                         aria-label="@(_collapsed ? "Perluas sidebar" : "Ciutkan sidebar")"
-                        class="hidden rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground md:inline-flex"
-                        @onclick="() => _collapsed = !_collapsed">
+                        OnClick="ToggleCollapsed">
                     <Icon Name="@(_collapsed ? "panel-left-open" : "panel-left-close")" Size="sm" />
-                </button>
+                </Button>
 
                 <Breadcrumb Items="_breadcrumbs" Class="hidden sm:flex" />
             </div>
@@ -104,11 +107,11 @@
                 </div>
                 <DropdownMenu Align="right">
                     <Trigger>
-                        <button type="button"
-                                aria-label="Menu profil pengguna"
-                                class="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <Button Size="icon"
+                                Class="h-8 w-8 rounded-full text-xs font-semibold"
+                                aria-label="Menu profil pengguna">
                             @AuthProvider.CurrentUser.Initials
-                        </button>
+                        </Button>
                     </Trigger>
                     <ChildContent>
                         <div class="w-64 p-1">
@@ -121,9 +124,10 @@
                             @foreach (var user in MockUsers.All)
                             {
                                 var isActive = user.Id == AuthProvider.CurrentUser.Id;
-                                <button type="button"
+                                <button @key="user.Id"
+                                        type="button"
                                         role="menuitem"
-                                        class="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent @(isActive ? "bg-accent font-semibold" : null)"
+                                        class="flex w-full cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent focus:bg-accent @(isActive ? "bg-accent font-semibold" : null)"
                                         @onclick="() => SwitchUserAsync(user)">
                                     <div class="min-w-0 pr-2">
                                         <p class="truncate text-foreground">@user.Name</p>
@@ -152,27 +156,59 @@
 <ToastContainer />
 
 @code {
+    private static readonly IReadOnlyList<Breadcrumb.BreadcrumbItem> DashboardCrumb = [new("Dashboard")];
+    private static readonly IReadOnlyList<Breadcrumb.BreadcrumbItem> RankingCrumb = [new("Beranda", "/"), new("Ranking BRF")];
+    private static readonly IReadOnlyList<Breadcrumb.BreadcrumbItem> CriteriaCrumb = [new("Beranda", "/"), new("Kriteria Penilaian")];
+    private static readonly IReadOnlyList<Breadcrumb.BreadcrumbItem> BrfListCrumb = [new("Beranda", "/"), new("Daftar BRF")];
+    private static readonly IReadOnlyList<Breadcrumb.BreadcrumbItem> BrfNewCrumb = [new("Beranda", "/"), new("Daftar BRF", "/brf"), new("Buat BRF")];
+    private static readonly IReadOnlyList<Breadcrumb.BreadcrumbItem> BrfEditCrumb = [new("Beranda", "/"), new("Daftar BRF", "/brf"), new("Edit Draft")];
+    private static readonly IReadOnlyList<Breadcrumb.BreadcrumbItem> BrfDetailCrumb = [new("Beranda", "/"), new("Daftar BRF", "/brf"), new("Detail BRF")];
+
     private bool _collapsed;
     private bool _mobileOpen;
+    private IReadOnlyList<Breadcrumb.BreadcrumbItem> _breadcrumbs = DashboardCrumb;
 
-    private IReadOnlyList<Breadcrumb.BreadcrumbItem> _breadcrumbs
+    protected override void OnInitialized()
     {
-        get
-        {
-            var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Trim('/');
-            if (string.IsNullOrEmpty(path)) return [new("Dashboard")];
-            if (path.Equals("dashboard", StringComparison.OrdinalIgnoreCase)) return [new("Dashboard")];
-            if (path.Equals("ranking", StringComparison.OrdinalIgnoreCase)) return [new("Beranda", "/"), new("Ranking BRF")];
-            if (path.Equals("admin/criteria", StringComparison.OrdinalIgnoreCase)) return [new("Beranda", "/"), new("Kriteria Penilaian")];
-            if (path.Equals("brf", StringComparison.OrdinalIgnoreCase)) return [new("Beranda", "/"), new("Daftar BRF")];
-            if (path.Equals("brf/new", StringComparison.OrdinalIgnoreCase)) return [new("Beranda", "/"), new("Daftar BRF", "/brf"), new("Buat BRF")];
-            if (path.StartsWith("brf/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/edit", StringComparison.OrdinalIgnoreCase))
-                return [new("Beranda", "/"), new("Daftar BRF", "/brf"), new("Edit Draft")];
-            if (path.StartsWith("brf/", StringComparison.OrdinalIgnoreCase))
-                return [new("Beranda", "/"), new("Daftar BRF", "/brf"), new("Detail BRF")];
-            return [new("Beranda", "/"), new(path)];
-        }
+        _breadcrumbs = ComputeBreadcrumbs(Nav.Uri);
+        Nav.LocationChanged += OnLocationChanged;
     }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _mobileOpen = false;
+        _breadcrumbs = ComputeBreadcrumbs(e.Location);
+        StateHasChanged();
+    }
+
+    private IReadOnlyList<Breadcrumb.BreadcrumbItem> ComputeBreadcrumbs(string uri)
+    {
+        var path = Nav.ToBaseRelativePath(uri);
+        var qIdx = path.IndexOf('?');
+        if (qIdx >= 0) path = path[..qIdx];
+        path = path.Trim('/');
+
+        if (string.IsNullOrEmpty(path) || path.Equals("dashboard", StringComparison.OrdinalIgnoreCase))
+            return DashboardCrumb;
+        if (path.Equals("ranking", StringComparison.OrdinalIgnoreCase))
+            return RankingCrumb;
+        if (path.Equals("admin/criteria", StringComparison.OrdinalIgnoreCase))
+            return CriteriaCrumb;
+        if (path.Equals("brf", StringComparison.OrdinalIgnoreCase))
+            return BrfListCrumb;
+        if (path.Equals("brf/new", StringComparison.OrdinalIgnoreCase))
+            return BrfNewCrumb;
+        if (path.StartsWith("brf/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/edit", StringComparison.OrdinalIgnoreCase))
+            return BrfEditCrumb;
+        if (path.StartsWith("brf/", StringComparison.OrdinalIgnoreCase))
+            return BrfDetailCrumb;
+
+        return [new("Beranda", "/"), new(path)];
+    }
+
+    private void OpenMobile() => _mobileOpen = true;
+    private void CloseMobile() => _mobileOpen = false;
+    private void ToggleCollapsed() => _collapsed = !_collapsed;
 
     private async Task SwitchUserAsync(MockUser user)
     {
@@ -181,6 +217,9 @@
     }
 
     private void NavigateToCreateBrf() => Nav.NavigateTo("/brf/new");
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
 }
-
-

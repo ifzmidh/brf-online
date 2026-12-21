@@ -1,6 +1,5 @@
 /*
- * PLACEHOLDER BRAND TOKENS (Pertamina Palette + shadcn/ui structure)
- * Semua token warna berada di file ini agar mudah diganti apabila ada brand guideline resmi.
+ * Design Tokens (shadcn/ui structure + Pertamina Brand Palette)
  */
 
 :root {
@@ -31,49 +30,14 @@
   --success-foreground: 0 0% 100%;
 
   --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
+  --input: 240 5.9% 88%;
   --ring: 205 100% 39%;
   --radius: 0.5rem;
 
-  /* Sidebar: biru sangat gelap turunan dari biru brand */
+  /* Sidebar */
   --sidebar: 205 100% 14%;
   --sidebar-foreground: 0 0% 98%;
   --sidebar-active: 205 100% 39%;
   --sidebar-active-foreground: 0 0% 100%;
   --sidebar-border: 205 70% 22%;
-}
-
-.dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --card: 240 10% 6%;
-  --card-foreground: 0 0% 98%;
-  --popover: 240 10% 6%;
-  --popover-foreground: 0 0% 98%;
-
-  --primary: 205 100% 45%;
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
-
-  --destructive: 358 75% 55%;
-  --destructive-foreground: 0 0% 100%;
-
-  --success: 78 48% 40%;
-  --success-foreground: 0 0% 100%;
-
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 205 100% 45%;
-
-  --sidebar: 240 10% 6%;
-  --sidebar-foreground: 0 0% 98%;
-  --sidebar-active: 205 100% 45%;
-  --sidebar-active-foreground: 0 0% 100%;
-  --sidebar-border: 240 3.7% 15.9%;
 }

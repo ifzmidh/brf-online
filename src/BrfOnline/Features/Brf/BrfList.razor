@@ -35,23 +35,23 @@
                 </div>
 
                 <Select Value="@_statusFilter" ValueChanged="OnStatusChanged" Placeholder="Semua Status">
-                    @foreach (var st in Enum.GetValues<BrfStatus>())
+                    @foreach (var st in StatusValues)
                     {
-                        <SelectItem Value="@st.ToString()" Label="@st.ToString()" />
+                        <SelectItem @key="st" Value="@st.ToString()" Label="@st.ToString()" />
                     }
                 </Select>
 
                 <Select Value="@_query.DepartmentId" ValueChanged="OnDepartmentChanged" Placeholder="Semua Departemen">
                     @foreach (var dept in _lookups.Departments)
                     {
-                        <SelectItem Value="@dept.Id" Label="@dept.Name" />
+                        <SelectItem @key="dept.Id" Value="@dept.Id" Label="@dept.Name" />
                     }
                 </Select>
 
                 <Select Value="@_query.RequestType" ValueChanged="OnRequestTypeChanged" Placeholder="Semua Jenis">
                     @foreach (var rt in _lookups.RequestTypes)
                     {
-                        <SelectItem Value="@rt" Label="@rt" />
+                        <SelectItem @key="rt" Value="@rt" Label="@rt" />
                     }
                 </Select>
             </div>
@@ -64,7 +64,7 @@
             <CardContent Class="space-y-3 pt-6">
                 @for (var i = 0; i < 5; i++)
                 {
-                    <Skeleton Class="h-10 w-full" />
+                    <Skeleton @key="i" Class="h-10 w-full" />
                 }
             </CardContent>
         </Card>
@@ -97,22 +97,25 @@
             <Header>
                 <tr>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">
-                        <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @onclick="@(() => ToggleSort("documentNumber"))">
-                            No. Dokumen <Icon Name="arrow-up-down" Size="xs" />
-                        </button>
+                        <Button Variant="ghost" Size="sm" Class="-ml-3 h-8 text-xs font-medium text-muted-foreground hover:text-foreground" OnClick="@(() => ToggleSort("documentNumber"))">
+                            <span>No. Dokumen</span>
+                            <Icon Name="arrow-up-down" Size="xs" />
+                        </Button>
                     </th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">
-                        <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @onclick="@(() => ToggleSort("title"))">
-                            Usulan Kebutuhan <Icon Name="arrow-up-down" Size="xs" />
-                        </button>
+                        <Button Variant="ghost" Size="sm" Class="-ml-3 h-8 text-xs font-medium text-muted-foreground hover:text-foreground" OnClick="@(() => ToggleSort("title"))">
+                            <span>Usulan Kebutuhan</span>
+                            <Icon Name="arrow-up-down" Size="xs" />
+                        </Button>
                     </th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Jenis</th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Departemen</th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Status</th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">
-                        <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @onclick="@(() => ToggleSort("fillDate"))">
-                            Tgl Pengisian <Icon Name="arrow-up-down" Size="xs" />
-                        </button>
+                        <Button Variant="ghost" Size="sm" Class="-ml-3 h-8 text-xs font-medium text-muted-foreground hover:text-foreground" OnClick="@(() => ToggleSort("fillDate"))">
+                            <span>Tgl Pengisian</span>
+                            <Icon Name="arrow-up-down" Size="xs" />
+                        </Button>
                     </th>
                     <th class="h-10 px-4 text-right font-medium text-muted-foreground">Skor</th>
                     <th class="h-10 px-4 text-right font-medium text-muted-foreground">Aksi</th>
@@ -122,7 +125,7 @@
                 @foreach (var item in _result.Items)
                 {
                     var isOwner = string.Equals(item.FilledBy, _currentUserName, StringComparison.OrdinalIgnoreCase);
-                    <tr>
+                    <tr @key="item.Id">
                         <td class="p-4 font-mono text-xs whitespace-nowrap">
                             @(item.DocumentNumber ?? "-")
                         </td>
@@ -196,4 +199,3 @@
                   BrfId="@(_pdfTarget?.Id ?? Guid.Empty)"
                   DocumentTitle="@(_pdfTarget?.Title ?? string.Empty)"
                   DocumentNumber="@_pdfTarget?.DocumentNumber" />
-

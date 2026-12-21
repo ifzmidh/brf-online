@@ -9,15 +9,14 @@ public sealed record MockUser(
     string DepartmentName,
     string[] Permissions)
 {
-    public string Initials
+    public string Initials { get; } = ComputeInitials(Name);
+
+    private static string ComputeInitials(string name)
     {
-        get
-        {
-            var parts = Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return parts.Length >= 2
-                ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
-                : Name[..Math.Min(2, Name.Length)].ToUpperInvariant();
-        }
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2
+            ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
+            : name[..Math.Min(2, name.Length)].ToUpperInvariant();
     }
 }
 

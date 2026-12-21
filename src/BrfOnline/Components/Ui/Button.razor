@@ -1,6 +1,7 @@
 @using static BrfOnline.Components.Ui.UiHelpers
 
-<button type="@Type"
+<button data-slot="button"
+        type="@Type"
         disabled="@(Disabled || Loading)"
         aria-busy="@(Loading ? "true" : null)"
         class="@Cn(BaseClass, VariantClass, SizeClass, Class)"
@@ -8,7 +9,7 @@
         @attributes="AdditionalAttributes">
     @if (Loading)
     {
-        <Icon Name="loader-2" Class="mr-2 h-4 w-4 animate-spin" />
+        <Icon Name="loader-2" Class="mr-1.5 h-4 w-4 animate-spin" />
     }
     @ChildContent
 </button>
@@ -25,24 +26,24 @@
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     private const string BaseClass =
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-colors " +
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-        "disabled:pointer-events-none disabled:opacity-50 cursor-pointer";
+        "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-all " +
+        "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 " +
+        "disabled:pointer-events-none disabled:opacity-50 cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
     private string VariantClass => Variant switch
     {
-        "secondary" => "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        "outline" => "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        "secondary" => "bg-secondary text-secondary-foreground shadow-2xs hover:bg-secondary/80",
+        "outline" => "border border-input bg-background shadow-2xs hover:bg-accent hover:text-accent-foreground",
         "ghost" => "hover:bg-accent hover:text-accent-foreground",
-        "destructive" => "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        "destructive" => "bg-destructive text-destructive-foreground shadow-2xs hover:bg-destructive/90 focus-visible:ring-destructive/25",
         "link" => "text-primary underline-offset-4 hover:underline",
-        _ => "bg-primary text-primary-foreground hover:bg-primary/90"
+        _ => "bg-primary text-primary-foreground shadow-2xs hover:bg-primary/90"
     };
 
     private string SizeClass => Size switch
     {
         "sm" => "h-8 rounded-md px-3 text-xs",
-        "lg" => "h-11 rounded-md px-8 text-base",
+        "lg" => "h-10 rounded-md px-6 text-sm",
         "icon" => "h-9 w-9",
         _ => "h-9 px-4 py-2"
     };

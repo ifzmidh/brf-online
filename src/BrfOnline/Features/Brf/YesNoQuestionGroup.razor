@@ -9,20 +9,14 @@ else
         {
             var idx = i;
             var q = Questions[idx];
-            var item = Items.FirstOrDefault(x => x.Key == q.Key);
-            if (item is null)
-            {
-                item = new YesNoItem { Key = q.Key };
-                Items.Add(item);
-            }
-
+            var item = _itemByKey[q.Key];
             var answerErr = ValidationHelpers.GetError(Errors, $"{ErrorPrefix}[{idx}].answer");
             var remarkErr = ValidationHelpers.GetError(Errors, $"{ErrorPrefix}[{idx}].remark");
 
-            <div class="rounded-lg border p-4 space-y-3">
+            <div @key="q.Key" class="space-y-3 rounded-lg border p-4">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm font-medium text-foreground">@(idx + 1). @q.Label</p>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex shrink-0 items-center gap-2">
                         <Button Variant="@(item.Answer == true ? "default" : "outline")"
                                 Size="sm"
                                 Disabled="@Disabled"
@@ -49,7 +43,7 @@ else
                     <Textarea Value="@item.Remark"
                               ValueChanged="value => UpdateRemarkAsync(item, value)"
                               Rows="2"
-                              Class="min-h-[64px]"
+                              Class="min-h-16"
                               Disabled="@Disabled"
                               Placeholder="Wajib diisi (isi '-' jika tidak ada keterangan)..." />
                 </FormField>
@@ -66,9 +60,30 @@ else
     [Parameter] public string ErrorPrefix { get; set; } = string.Empty;
     [Parameter] public bool Disabled { get; set; }
 
+    private readonly Dictionary<string, YesNoItem> _itemByKey = new(StringComparer.Ordinal);
+
+    protected override void OnParametersSet()
+    {
+        _itemByKey.Clear();
+        foreach (var existing in Items)
+        {
+            _itemByKey[existing.Key] = existing;
+        }
+
+        foreach (var q in Questions)
+        {
+            if (!_itemByKey.ContainsKey(q.Key))
+            {
+                var created = new YesNoItem { Key = q.Key };
+                Items.Add(created);
+                _itemByKey[q.Key] = created;
+            }
+        }
+    }
+
     private async Task SetAnswer(YesNoItem item, bool value)
     {
-        if (Disabled) return;
+        if (Disabled || item.Answer == value) return;
         item.Answer = value;
         await OnChanged.InvokeAsync();
     }

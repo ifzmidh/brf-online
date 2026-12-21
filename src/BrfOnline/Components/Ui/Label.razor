@@ -1,7 +1,8 @@
 @using static BrfOnline.Components.Ui.UiHelpers
 
-<label for="@For"
-       class="@Cn("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70", Class)"
+<label data-slot="label"
+       for="@For"
+       class="@Cn("text-sm font-medium leading-none select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70", Class)"
        @attributes="AdditionalAttributes">
     @ChildContent
     @if (Required)
@@ -13,8 +14,6 @@
 @code {
     [Parameter] public string? For { get; set; }
     [Parameter] public bool Required { get; set; }
-    [Parameter] public string Variant { get; set; } = "default";
-    [Parameter] public string Size { get; set; } = "default";
     [Parameter] public string? Class { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }

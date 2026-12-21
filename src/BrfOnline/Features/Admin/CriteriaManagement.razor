@@ -5,6 +5,11 @@
 
 <PageTitle>Kriteria Penilaian - BRF Online</PageTitle>
 
+@{
+    var activeWeight = ActiveWeight;
+    var isWeightValid = activeWeight == 100m;
+}
+
 <div class="space-y-6">
     <div class="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -18,7 +23,7 @@
                 <Icon Name="plus" Size="sm" />
                 <span>Tambah Kriteria</span>
             </Button>
-            <Button Loading="_saving" Disabled="@(_loading || ActiveWeight != 100m)" OnClick="SaveAsync">
+            <Button Loading="_saving" Disabled="@(_loading || !isWeightValid)" OnClick="SaveAsync">
                 <Icon Name="check" Size="sm" />
                 <span>Simpan Perubahan</span>
             </Button>
@@ -51,16 +56,16 @@
             <CardContent Class="space-y-3 pt-6">
                 <div class="flex items-center justify-between text-sm">
                     <span class="font-medium">Total Bobot Kriteria Aktif</span>
-                    <span class="@(ActiveWeight == 100m ? "font-bold text-foreground" : "font-bold text-destructive")">
-                        @ActiveWeight.ToString("0.##")% / 100%
+                    <span class="@(isWeightValid ? "font-bold text-foreground" : "font-bold text-destructive")">
+                        @activeWeight.ToString("0.##")% / 100%
                     </span>
                 </div>
-                <Progress Value="@((double)Math.Min(100m, ActiveWeight))"
-                          Variant="@(ActiveWeight == 100m ? "success" : "destructive")" />
-                @if (ActiveWeight != 100m)
+                <Progress Value="@((double)Math.Min(100m, activeWeight))"
+                          Variant="@(isWeightValid ? "success" : "destructive")" />
+                @if (!isWeightValid)
                 {
                     <p class="text-xs font-medium text-destructive">
-                        Total bobot kriteria aktif harus tepat 100% sebelum dapat disimpan (selisih: @((100m - ActiveWeight).ToString("+0.##;-0.##;0"))%).
+                        Total bobot kriteria aktif harus tepat 100% sebelum dapat disimpan (selisih: @((100m - activeWeight).ToString("+0.##;-0.##;0"))%).
                     </p>
                 }
             </CardContent>
@@ -73,9 +78,9 @@
         else
         {
             <div class="space-y-4">
-                @foreach (var item in _criteria.OrderBy(c => c.SortOrder))
+                @foreach (var item in _criteria)
                 {
-                    <Card>
+                    <Card @key="item.Id">
                         <CardHeader Class="pb-3">
                             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="flex items-center gap-2">
@@ -130,9 +135,9 @@
         @if (_editingCriterion is not null)
         {
             <div class="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
-                @foreach (var lvl in _editingCriterion.Levels.OrderBy(l => l.Value))
+                @foreach (var lvl in _editingCriterion.Levels)
                 {
-                    <div class="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
+                    <div @key="lvl.Value" class="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
                         <div class="flex items-center font-mono text-sm font-bold sm:col-span-1">
                             @lvl.Value
                         </div>
@@ -161,7 +166,18 @@
     private ScoreCriterion? _editingCriterion;
     private bool _levelDialogOpen;
 
-    private decimal ActiveWeight => _criteria.Where(c => c.IsActive).Sum(c => c.Weight);
+    private decimal ActiveWeight
+    {
+        get
+        {
+            decimal sum = 0;
+            foreach (var c in _criteria)
+            {
+                if (c.IsActive) sum += c.Weight;
+            }
+            return sum;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -176,6 +192,7 @@
         if (res.IsSuccess && res.Data is not null)
         {
             _criteria = res.Data;
+            SortCriteria();
         }
         else
         {
@@ -184,9 +201,12 @@
         _loading = false;
     }
 
+    private void SortCriteria()
+        => _criteria.Sort(static (a, b) => a.SortOrder.CompareTo(b.SortOrder));
+
     private void AddCriterion()
     {
-        var nextOrder = _criteria.Count > 0 ? _criteria.Max(c => c.SortOrder) + 1 : 1;
+        var nextOrder = _criteria.Count > 0 ? _criteria.Max(static c => c.SortOrder) + 1 : 1;
         _criteria.Add(new ScoreCriterion
         {
             Id = Guid.NewGuid(),
@@ -215,16 +235,18 @@
         }
     }
 
-    private static void OnSortOrderChanged(ScoreCriterion item, string? val)
+    private void OnSortOrderChanged(ScoreCriterion item, string? val)
     {
         if (int.TryParse(val, out var order))
         {
             item.SortOrder = order;
+            SortCriteria();
         }
     }
 
     private void OpenLevelEditor(ScoreCriterion item)
     {
+        item.Levels.Sort(static (a, b) => a.Value.CompareTo(b.Value));
         _editingCriterion = item;
         _levelDialogOpen = true;
     }
@@ -233,12 +255,14 @@
     {
         if (ActiveWeight != 100m) return;
         _saving = true;
-        var res = await ApiClient.SaveCriteriaAsync(_criteria.OrderBy(c => c.SortOrder).ToList());
+        SortCriteria();
+        var res = await ApiClient.SaveCriteriaAsync(_criteria);
         _saving = false;
 
         if (res.IsSuccess && res.Data is not null)
         {
             _criteria = res.Data;
+            SortCriteria();
             ToastService.Success("Kriteria tersimpan", "Perubahan kriteria dan bobot berhasil disimpan.");
         }
         else

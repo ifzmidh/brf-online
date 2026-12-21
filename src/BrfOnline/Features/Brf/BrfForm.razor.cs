@@ -1,6 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.AspNetCore.Components.Authorization;
 using BrfOnline.Models;
 using BrfModel = BrfOnline.Models.Brf;
 using BrfOnline.Validation;
@@ -10,6 +10,21 @@ namespace BrfOnline.Features.Brf;
 
 public partial class BrfForm
 {
+    private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
+    private static readonly BrfDraftValidator DraftValidator = new();
+    private static readonly BrfFinalValidator FinalValidator = new();
+    private static readonly string[] TargetYears = Enumerable.Range(DateTime.Today.Year, 6).Select(static y => y.ToString()).ToArray();
+    private static readonly string[] StepTitles =
+    [
+        "Informasi Umum",
+        "Deskripsi Kebutuhan",
+        "Data Pendukung",
+        "Analisa Bisnis",
+        "Keterkaitan Fungsi",
+        "Estimasi & Komentar",
+        "Pengisi & Review"
+    ];
+
     [Parameter] public Guid? Id { get; set; }
 
     private bool _isEdit => Id.HasValue;
@@ -19,9 +34,8 @@ public partial class BrfForm
     private IReadOnlyList<HrisEmployee> _ownerEmployees = [];
     private string? _selectedOwnerId;
     private string? _selectedPicId;
-    private HrisEmployee? _selectedOwner => _ownerEmployees.FirstOrDefault(e => e.Id == _selectedOwnerId);
-    private HrisEmployee? _selectedPic => _lookups.HrisEmployees.FirstOrDefault(e => e.Id == _selectedPicId);
     private Dictionary<string, string[]> _errors = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<Stepper.StepItem> _stepItems = [];
 
     private int _currentStep;
     private bool _loading = true;
@@ -36,43 +50,39 @@ public partial class BrfForm
     private string? _pendingNavigationUrl;
     private CancellationTokenSource? _validationDebounce;
 
-    private readonly string[] _stepTitles =
-    [
-        "Informasi Umum",
-        "Deskripsi Kebutuhan",
-        "Data Pendukung",
-        "Analisa Bisnis",
-        "Keterkaitan Fungsi",
-        "Estimasi & Komentar",
-        "Pengisi & Review"
-    ];
-
-    private IReadOnlyList<Stepper.StepItem> _stepItems => _stepTitles.Select((title, idx) =>
-    {
-        var hasErr = _errors.Keys.Any(k => ValidationHelpers.GetStepForPath(k) == idx);
-        return new Stepper.StepItem(title, IsCompleted: idx < _currentStep && !hasErr, HasError: hasErr);
-    }).ToList();
-
     protected override async Task OnInitializedAsync()
     {
-        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var authTask = AuthStateProvider.GetAuthenticationStateAsync();
+        var lookupTask = ApiClient.GetLookupsAsync();
+        var brfTask = _isEdit && Id.HasValue ? ApiClient.GetBrfAsync(Id.Value) : null;
+
+        if (brfTask is not null)
+        {
+            await Task.WhenAll(authTask, lookupTask, brfTask);
+        }
+        else
+        {
+            await Task.WhenAll(authTask, lookupTask);
+        }
+
+        var auth = authTask.Result;
         var userName = auth.User.Identity?.Name ?? string.Empty;
 
-        var lookupRes = await ApiClient.GetLookupsAsync();
+        var lookupRes = lookupTask.Result;
         if (lookupRes.IsSuccess && lookupRes.Data is not null)
         {
             _lookups = lookupRes.Data;
             _businessProcessOptions = _lookups.BusinessProcesses
-                .Select(bp => new MultiSelect.OptionItem(bp.Id, bp.Name))
+                .Select(static bp => new MultiSelect.OptionItem(bp.Id, bp.Name))
                 .ToList();
             _ownerEmployees = _lookups.HrisEmployees
-                .Where(e => BrfFinalValidator.AllowedOwnerLevels.Contains(e.Level))
+                .Where(static e => BrfFinalValidator.AllowedOwnerLevels.Contains(e.Level))
                 .ToList();
         }
 
-        if (_isEdit && Id.HasValue)
+        if (brfTask is not null)
         {
-            var res = await ApiClient.GetBrfAsync(Id.Value);
+            var res = brfTask.Result;
             if (!res.IsSuccess || res.Data is null)
             {
                 _loadError = res.ErrorMessage ?? "Dokumen tidak ditemukan.";
@@ -99,13 +109,55 @@ public partial class BrfForm
             };
         }
 
+        RebuildStepItems();
         _loading = false;
+    }
+
+    private void RebuildStepItems()
+    {
+        var items = new Stepper.StepItem[StepTitles.Length];
+        for (var idx = 0; idx < StepTitles.Length; idx++)
+        {
+            var hasErr = false;
+            foreach (var key in _errors.Keys)
+            {
+                if (ValidationHelpers.GetStepForPath(key) == idx)
+                {
+                    hasErr = true;
+                    break;
+                }
+            }
+            items[idx] = new Stepper.StepItem(StepTitles[idx], IsCompleted: idx < _currentStep && !hasErr, HasError: hasErr);
+        }
+        _stepItems = items;
+    }
+
+    private void SetStep(int step)
+    {
+        _currentStep = step;
+        RebuildStepItems();
+    }
+
+    private void PrevStep()
+    {
+        if (_currentStep <= 0) return;
+        _currentStep--;
+        RebuildStepItems();
     }
 
     private void MarkDirty()
     {
         _isDirty = true;
-        if (!_errors.Keys.Any(key => ValidationHelpers.GetStepForPath(key) == _currentStep)) return;
+        var hasStepError = false;
+        foreach (var key in _errors.Keys)
+        {
+            if (ValidationHelpers.GetStepForPath(key) == _currentStep)
+            {
+                hasStepError = true;
+                break;
+            }
+        }
+        if (!hasStepError) return;
 
         _validationDebounce?.Cancel();
         var debounce = new CancellationTokenSource();
@@ -123,21 +175,23 @@ public partial class BrfForm
                 if (debounce.IsCancellationRequested) return;
 
                 var currentStep = _currentStep;
-                var validation = new BrfFinalValidator().Validate(_model);
-                var currentErrors = ValidationHelpers.ToErrorDictionary(validation)
-                    .Where(pair => ValidationHelpers.GetStepForPath(pair.Key) == currentStep)
-                    .ToList();
+                var validation = FinalValidator.Validate(_model);
+                var allErrors = ValidationHelpers.ToErrorDictionary(validation);
 
-                foreach (var key in _errors.Keys.Where(key => ValidationHelpers.GetStepForPath(key) == currentStep).ToList())
+                foreach (var key in _errors.Keys.Where(k => ValidationHelpers.GetStepForPath(k) == currentStep).ToList())
                 {
                     _errors.Remove(key);
                 }
 
-                foreach (var pair in currentErrors)
+                foreach (var pair in allErrors)
                 {
-                    _errors[pair.Key] = pair.Value;
+                    if (ValidationHelpers.GetStepForPath(pair.Key) == currentStep)
+                    {
+                        _errors[pair.Key] = pair.Value;
+                    }
                 }
 
+                RebuildStepItems();
                 StateHasChanged();
             });
         }
@@ -188,32 +242,33 @@ public partial class BrfForm
 
     private void NextStep()
     {
-        // Validasi langkah aktif terlebih dahulu sebelum lanjut ke langkah berikutnya
-        var fullResult = new BrfFinalValidator().Validate(_model);
+        var fullResult = FinalValidator.Validate(_model);
         var allErrors = ValidationHelpers.ToErrorDictionary(fullResult);
 
-        // Hapus error lama pada langkah aktif, lalu isi error terbaru untuk langkah aktif
         foreach (var key in _errors.Keys.Where(k => ValidationHelpers.GetStepForPath(k) == _currentStep).ToList())
         {
             _errors.Remove(key);
         }
 
-        var stepErrors = allErrors
-            .Where(kv => ValidationHelpers.GetStepForPath(kv.Key) == _currentStep)
-            .ToList();
-
-        foreach (var kv in stepErrors)
+        var stepErrorCount = 0;
+        foreach (var kv in allErrors)
         {
-            _errors[kv.Key] = kv.Value;
+            if (ValidationHelpers.GetStepForPath(kv.Key) == _currentStep)
+            {
+                _errors[kv.Key] = kv.Value;
+                stepErrorCount++;
+            }
         }
 
-        if (stepErrors.Count > 0)
+        if (stepErrorCount > 0)
         {
-            ToastService.Error("Langkah belum lengkap", $"Lengkapi {stepErrors.Count} isian wajib pada langkah ini sebelum melanjutkan.");
+            RebuildStepItems();
+            ToastService.Error("Langkah belum lengkap", $"Lengkapi {stepErrorCount} isian wajib pada langkah ini sebelum melanjutkan.");
             return;
         }
 
         _currentStep++;
+        RebuildStepItems();
     }
 
     public void Dispose()
@@ -246,25 +301,44 @@ public partial class BrfForm
     private void OnBudgetChanged(string? val)
     {
         _budgetText = val;
-        var digits = new string((val ?? string.Empty).Where(c => char.IsDigit(c) || c == '-').ToArray());
-        if (decimal.TryParse(digits, out var amount))
+        if (string.IsNullOrWhiteSpace(val))
         {
-            _model.Estimation.AvailableBudget = amount;
+            _model.Estimation.AvailableBudget = null;
+            MarkDirty();
+            return;
         }
-        else if (string.IsNullOrWhiteSpace(digits))
+
+        Span<char> buffer = val.Length <= 64 ? stackalloc char[val.Length] : new char[val.Length];
+        var len = 0;
+        foreach (var c in val)
+        {
+            if (char.IsDigit(c) || c == '-')
+            {
+                buffer[len++] = c;
+            }
+        }
+
+        var digits = buffer[..len];
+        if (len == 0)
         {
             _model.Estimation.AvailableBudget = null;
         }
+        else if (decimal.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out var amount))
+        {
+            _model.Estimation.AvailableBudget = amount;
+        }
+
         MarkDirty();
     }
 
     private async Task SaveDraftAsync()
     {
         _errors.Clear();
-        var validation = new BrfDraftValidator().Validate(_model);
+        var validation = DraftValidator.Validate(_model);
         if (!validation.IsValid)
         {
             _errors = ValidationHelpers.ToErrorDictionary(validation);
+            RebuildStepItems();
             ToastService.Error("Validasi Draft gagal", "Lengkapi Usulan Kebutuhan terlebih dahulu.");
             return;
         }
@@ -284,6 +358,7 @@ public partial class BrfForm
         else
         {
             _errors = new Dictionary<string, string[]>(res.ValidationErrors, StringComparer.OrdinalIgnoreCase);
+            RebuildStepItems();
             ToastService.Error("Gagal menyimpan draft", res.ErrorMessage);
         }
     }
@@ -293,7 +368,6 @@ public partial class BrfForm
         _errors.Clear();
         _finalizing = true;
 
-        // Simpan draft terlebih dahulu agar perubahan terbaru tersimpan sebelum finalisasi
         var saveRes = _isEdit && Id.HasValue
             ? await ApiClient.UpdateBrfAsync(Id.Value, _model)
             : await ApiClient.CreateBrfAsync(_model);
@@ -333,6 +407,7 @@ public partial class BrfForm
     {
         if (_errors.Count == 0) return;
         _currentStep = _errors.Keys.Select(ValidationHelpers.GetStepForPath).Min();
+        RebuildStepItems();
     }
 
     private void HandleBeforeInternalNavigation(LocationChangingContext context)
@@ -355,7 +430,3 @@ public partial class BrfForm
         }
     }
 }
-
-
-
-

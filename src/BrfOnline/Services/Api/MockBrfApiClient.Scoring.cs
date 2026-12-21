@@ -6,31 +6,31 @@ namespace BrfOnline.Services.Api;
 
 public sealed partial class MockBrfApiClient
 {
-    public async Task<ApiResult<BrfScore?>> GetScoreAsync(Guid brfId, CancellationToken ct = default)
+    public Task<ApiResult<BrfScore?>> GetScoreAsync(Guid brfId, CancellationToken ct = default)
     {
-        await SimulateLatencyAsync(ct);
+        ct.ThrowIfCancellationRequested();
         _scores.TryGetValue(brfId, out var score);
-        return ApiResult<BrfScore?>.Success(score);
+        return Task.FromResult(ApiResult<BrfScore?>.Success(score));
     }
 
-    public async Task<ApiResult<BrfScore>> SaveScoreAsync(Guid brfId, BrfScore score, CancellationToken ct = default)
+    public Task<ApiResult<BrfScore>> SaveScoreAsync(Guid brfId, BrfScore score, CancellationToken ct = default)
     {
-        await SimulateLatencyAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
         if (!HasPermission(Permissions.ScoreWrite))
         {
-            return ApiResult<BrfScore>.Failure(403, "Anda tidak memiliki izin memberikan skor.");
+            return Task.FromResult(ApiResult<BrfScore>.Failure(403, "Anda tidak memiliki izin memberikan skor."));
         }
 
         var existing = _brfs.FirstOrDefault(b => b.Id == brfId);
         if (existing is null)
         {
-            return ApiResult<BrfScore>.Failure(404, "Dokumen BRF tidak ditemukan.");
+            return Task.FromResult(ApiResult<BrfScore>.Failure(404, "Dokumen BRF tidak ditemukan."));
         }
 
         if (existing.Status is not (BrfStatus.Reviewed or BrfStatus.Scored))
         {
-            return ApiResult<BrfScore>.Failure(409, "Penilaian hanya dapat dilakukan pada status Reviewed atau Scored.");
+            return Task.FromResult(ApiResult<BrfScore>.Failure(409, "Penilaian hanya dapat dilakukan pada status Reviewed atau Scored."));
         }
 
         var total = ScoreCalculator.CalculateTotal(score.Entries);
@@ -51,60 +51,72 @@ public sealed partial class MockBrfApiClient
             Action = $"Penilaian disimpan (Skor: {total:0.##})"
         });
 
-        return ApiResult<BrfScore>.Success(score);
+        return Task.FromResult(ApiResult<BrfScore>.Success(score));
     }
 
-    public async Task<ApiResult<List<ScoreCriterion>>> GetCriteriaAsync(CancellationToken ct = default)
+    public Task<ApiResult<List<ScoreCriterion>>> GetCriteriaAsync(CancellationToken ct = default)
     {
-        await SimulateLatencyAsync(ct);
-        return ApiResult<List<ScoreCriterion>>.Success(_criteria.OrderBy(c => c.SortOrder).ToList());
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(ApiResult<List<ScoreCriterion>>.Success(_criteria.OrderBy(static c => c.SortOrder).ToList()));
     }
 
-    public async Task<ApiResult<List<ScoreCriterion>>> SaveCriteriaAsync(List<ScoreCriterion> criteria, CancellationToken ct = default)
+    public Task<ApiResult<List<ScoreCriterion>>> SaveCriteriaAsync(List<ScoreCriterion> criteria, CancellationToken ct = default)
     {
-        await SimulateLatencyAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
         if (!HasPermission(Permissions.CriteriaManage))
         {
-            return ApiResult<List<ScoreCriterion>>.Failure(403, "Anda tidak memiliki izin mengelola kriteria.");
+            return Task.FromResult(ApiResult<List<ScoreCriterion>>.Failure(403, "Anda tidak memiliki izin mengelola kriteria."));
         }
 
-        var activeWeight = criteria.Where(c => c.IsActive).Sum(c => c.Weight);
+        var activeWeight = criteria.Where(static c => c.IsActive).Sum(static c => c.Weight);
         if (activeWeight != 100m)
         {
-            return ApiResult<List<ScoreCriterion>>.Failure(422, $"Total bobot kriteria aktif harus tepat 100% (saat ini {activeWeight}%).");
+            return Task.FromResult(ApiResult<List<ScoreCriterion>>.Failure(422, $"Total bobot kriteria aktif harus tepat 100% (saat ini {activeWeight}%)."));
         }
 
         _criteria.Clear();
         _criteria.AddRange(criteria);
-        return ApiResult<List<ScoreCriterion>>.Success(_criteria.OrderBy(c => c.SortOrder).ToList());
+        return Task.FromResult(ApiResult<List<ScoreCriterion>>.Success(_criteria.OrderBy(static c => c.SortOrder).ToList()));
     }
 
-    public async Task<ApiResult<List<RankingItem>>> GetRankingAsync(RankingQuery query, CancellationToken ct = default)
+    public Task<ApiResult<List<RankingItem>>> GetRankingAsync(RankingQuery query, CancellationToken ct = default)
     {
-        await SimulateLatencyAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
         if (!HasPermission(Permissions.RankingRead))
         {
-            return ApiResult<List<RankingItem>>.Failure(403, "Anda tidak memiliki izin melihat ranking.");
+            return Task.FromResult(ApiResult<List<RankingItem>>.Failure(403, "Anda tidak memiliki izin melihat ranking."));
         }
 
-        var scored = _brfs.Where(b => b.Status == BrfStatus.Scored && b.TotalScore.HasValue);
+        var scored = _brfs.Where(static b => b.Status == BrfStatus.Scored && b.TotalScore.HasValue);
 
         if (query.Year.HasValue)
-            scored = scored.Where(b => b.Estimation.TargetYear == query.Year.Value);
+        {
+            var year = query.Year.Value;
+            scored = scored.Where(b => b.Estimation.TargetYear == year);
+        }
         if (query.Quarter.HasValue)
-            scored = scored.Where(b => b.Estimation.TargetQuarter == query.Quarter.Value);
+        {
+            var quarter = query.Quarter.Value;
+            scored = scored.Where(b => b.Estimation.TargetQuarter == quarter);
+        }
         if (!string.IsNullOrWhiteSpace(query.DepartmentId))
-            scored = scored.Where(b => string.Equals(b.Department, query.DepartmentId, StringComparison.OrdinalIgnoreCase));
+        {
+            var dept = query.DepartmentId;
+            scored = scored.Where(b => string.Equals(b.Department, dept, StringComparison.OrdinalIgnoreCase));
+        }
         if (!string.IsNullOrWhiteSpace(query.RequestType))
-            scored = scored.Where(b => string.Equals(b.RequestType, query.RequestType, StringComparison.OrdinalIgnoreCase));
+        {
+            var reqType = query.RequestType;
+            scored = scored.Where(b => string.Equals(b.RequestType, reqType, StringComparison.OrdinalIgnoreCase));
+        }
 
         var ordered = scored
-            .OrderByDescending(b => b.TotalScore ?? 0)
-            .ThenBy(b => b.FillDate)
-            .ThenBy(b => b.DocumentNumber)
-            .Select((b, idx) => new RankingItem
+            .OrderByDescending(static b => b.TotalScore ?? 0)
+            .ThenBy(static b => b.FillDate)
+            .ThenBy(static b => b.DocumentNumber)
+            .Select(static (b, idx) => new RankingItem
             {
                 Rank = idx + 1,
                 BrfId = b.Id,
@@ -119,12 +131,12 @@ public sealed partial class MockBrfApiClient
             })
             .ToList();
 
-        return ApiResult<List<RankingItem>>.Success(ordered);
+        return Task.FromResult(ApiResult<List<RankingItem>>.Success(ordered));
     }
 
     public async Task<ApiResult<byte[]>> GetPdfAsync(Guid id, CancellationToken ct = default)
     {
-        await SimulateLatencyAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
         if (!HasPermission(Permissions.PdfExport))
         {
@@ -142,6 +154,4 @@ public sealed partial class MockBrfApiClient
         var bytes = MockPdfBuilder.Build(brf, lookupsRes.Data, score);
         return ApiResult<byte[]>.Success(bytes);
     }
-
 }
-

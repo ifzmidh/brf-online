@@ -3,8 +3,6 @@
 @source "../**/*.cs";
 @import "../wwwroot/css/theme.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -33,6 +31,7 @@
   --color-sidebar-active-foreground: hsl(var(--sidebar-active-foreground));
   --color-sidebar-border: hsl(var(--sidebar-border));
 
+  --radius-xl: calc(var(--radius) + 4px);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -40,7 +39,7 @@
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-ring/50;
   }
 
   body {

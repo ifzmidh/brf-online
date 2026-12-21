@@ -1,6 +1,6 @@
 @using static BrfOnline.Components.Ui.UiHelpers
 
-<nav aria-label="Tahapan formulir" class="@Cn("w-full", Class)" @attributes="AdditionalAttributes">
+<nav data-slot="stepper" aria-label="Tahapan formulir" class="@Cn("w-full", Class)" @attributes="AdditionalAttributes">
     <ol class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-2">
         @for (var i = 0; i < Steps.Count; i++)
         {
@@ -9,7 +9,7 @@
             var isCurrent = idx == CurrentStep;
             var isLast = idx == Steps.Count - 1;
 
-            <li class="flex flex-1 items-start gap-3 md:flex-col md:items-center md:text-center">
+            <li @key="idx" class="flex flex-1 items-start gap-3 md:flex-col md:items-center md:text-center">
                 <div class="flex items-center md:w-full md:justify-center">
                     @if (idx > 0)
                     {
@@ -24,7 +24,7 @@
                             disabled="@(!AllowStepClick)"
                             aria-current="@(isCurrent ? "step" : null)"
                             aria-label="@($"Langkah {idx + 1}: {step.Title}")"
-                            class="@Cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", GetCircleClass(step, isCurrent), AllowStepClick ? "cursor-pointer" : "cursor-default")"
+                            class="@Cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25", GetCircleClass(step, isCurrent), AllowStepClick ? "cursor-pointer" : "cursor-default")"
                             @onclick="() => HandleStepClick(idx)">
                         @if (step.HasError)
                         {
@@ -62,7 +62,6 @@
             </li>
         }
     </ol>
-    @ChildContent
 </nav>
 
 @code {
@@ -72,32 +71,23 @@
     [Parameter] public int CurrentStep { get; set; }
     [Parameter] public EventCallback<int> CurrentStepChanged { get; set; }
     [Parameter] public bool AllowStepClick { get; set; } = true;
-    [Parameter] public string Variant { get; set; } = "default";
-    [Parameter] public string Size { get; set; } = "default";
     [Parameter] public string? Class { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     private static string GetCircleClass(StepItem step, bool isCurrent)
     {
         if (step.HasError)
-        {
             return "border-destructive bg-destructive text-destructive-foreground";
-        }
         if (isCurrent)
-        {
             return "border-primary bg-primary text-primary-foreground";
-        }
         if (step.IsCompleted)
-        {
             return "border-primary bg-primary/15 text-primary";
-        }
         return "border-border bg-background text-muted-foreground";
     }
 
     private Task HandleStepClick(int index)
     {
-        if (!AllowStepClick) return Task.CompletedTask;
+        if (!AllowStepClick || index == CurrentStep) return Task.CompletedTask;
         return CurrentStepChanged.InvokeAsync(index);
     }
 }

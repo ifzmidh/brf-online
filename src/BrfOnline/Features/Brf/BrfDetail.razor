@@ -4,7 +4,9 @@
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider AuthStateProvider
 @inject ToastService ToastService
+
 <PageTitle>Detail BRF - BRF Online</PageTitle>
+
 <div class="space-y-6">
     @if (_loading)
     {
@@ -30,10 +32,10 @@
         var isOwner = string.Equals(_brf.FilledBy, _currentUserName, StringComparison.OrdinalIgnoreCase);
         <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="space-y-1">
-                <button type="button" class="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" @onclick='() => Nav.NavigateTo("/brf")'>
+                <Button Variant="ghost" Size="sm" Class="-ml-2 mb-1 text-muted-foreground" OnClick="@(() => Nav.NavigateTo("/brf"))">
                     <Icon Name="chevron-left" Size="sm" />
                     <span>Kembali ke Daftar</span>
-                </button>
+                </Button>
                 <div class="flex flex-wrap items-center gap-2">
                     <BrfStatusBadge Status="_brf.Status" />
                     <span class="font-mono text-xs text-muted-foreground">@(_brf.DocumentNumber ?? "Belum diterbitkan")</span>
@@ -67,13 +69,14 @@
                 }
             </div>
         </div>
+
         @if (_finalizeErrors.Count > 0)
         {
             <Alert Variant="destructive" IconName="alert-circle">
                 <AlertTitle>Dokumen belum memenuhi syarat finalisasi</AlertTitle>
                 <AlertDescription>
                     <ul class="mt-2 list-disc space-y-1 pl-4 text-xs">
-                        @foreach (var msg in _finalizeErrors.Values.SelectMany(v => v).Take(6))
+                        @foreach (var msg in _finalizeErrors.Values.SelectMany(static v => v).Take(6))
                         {
                             <li>@msg</li>
                         }
@@ -88,6 +91,7 @@
                 </AlertDescription>
             </Alert>
         }
+
         <Tabs @bind-ActiveTab="_activeTab">
             <TabItem Value="isian" Title="Isian BRF">
                 <div class="space-y-4">
@@ -174,14 +178,14 @@
                                                 Placeholder="Pilih kategori requirement...">
                                             @foreach (var cat in _lookups.ConclusionCategories)
                                             {
-                                                <SelectItem Value="@cat" Label="@cat" />
+                                                <SelectItem @key="cat" Value="@cat" Label="@cat" />
                                             }
                                         </Select>
                                     </FormField>
                                     <FormField Label="Catatan Kategori">
                                         <Textarea @bind-Value="_conclusionForm.CategoryNote"
                                                   Rows="2"
-                                                  Class="min-h-[64px]"
+                                                  Class="min-h-16"
                                                   Placeholder="Catatan tambahan terkait kategori (opsional)..." />
                                     </FormField>
                                     <FormField Label="Rekomendasi yang Diberikan" Required="true" Error="@_conclusionRecommendationError">
@@ -221,7 +225,7 @@
                 <BrfScoringPanel Brf="_brf" OnScoreSaved="HandleScoreSavedAsync" />
             </TabItem>
             <TabItem Value="riwayat" Title="Riwayat">
-                @if (_brf.History.Count == 0)
+                @if (_sortedHistory.Count == 0)
                 {
                     <EmptyState Title="Belum ada riwayat" Description="Catatan aktivitas dokumen akan muncul di sini." />
                 }
@@ -230,9 +234,10 @@
                     <Card>
                         <CardContent Class="pt-6">
                             <ol class="space-y-3 text-sm">
-                                @foreach (var h in _brf.History.OrderByDescending(x => x.Timestamp))
+                                @for (var i = 0; i < _sortedHistory.Count; i++)
                                 {
-                                    <li class="flex items-start justify-between gap-4 border-b pb-2 last:border-0">
+                                    var h = _sortedHistory[i];
+                                    <li @key="i" class="flex items-start justify-between gap-4 border-b pb-2 last:border-0">
                                         <div>
                                             <p class="font-medium">@h.Action</p>
                                             <p class="text-xs text-muted-foreground">Oleh @h.Actor</p>
@@ -246,6 +251,7 @@
                 }
             </TabItem>
         </Tabs>
+
         <AlertDialog @bind-Open="_finalizeDialogOpen"
                      Title="Finalisasi Dokumen BRF?"
                      Description="Setelah difinalisasi, nomor dokumen akan diterbitkan otomatis dan isian tidak dapat diubah kembali."
@@ -258,6 +264,7 @@
                           DocumentNumber="@_brf.DocumentNumber" />
     }
 </div>
+
 @code {
     private static string Display(string? value)
         => string.IsNullOrWhiteSpace(value) ? "-" : value;

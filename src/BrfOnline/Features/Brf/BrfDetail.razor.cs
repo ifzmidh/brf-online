@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
 using BrfOnline.Models;
 using BrfModel = BrfOnline.Models.Brf;
 
@@ -10,6 +9,7 @@ public partial class BrfDetail
     [Parameter] public Guid Id { get; set; }
 
     private BrfModel? _brf;
+    private List<BrfHistoryItem> _sortedHistory = [];
     private LookupData _lookups = new();
     private Conclusion _conclusionForm = new();
     private bool _loading = true;
@@ -26,37 +26,55 @@ public partial class BrfDetail
 
     protected override async Task OnInitializedAsync()
     {
-        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
-        _currentUserName = auth.User.Identity?.Name ?? string.Empty;
+        var authTask = AuthStateProvider.GetAuthenticationStateAsync();
+        var lookupTask = ApiClient.GetLookupsAsync();
+        var brfTask = ApiClient.GetBrfAsync(Id);
 
-        var lookupRes = await ApiClient.GetLookupsAsync();
+        await Task.WhenAll(authTask, lookupTask, brfTask);
+
+        _currentUserName = authTask.Result.User.Identity?.Name ?? string.Empty;
+
+        var lookupRes = lookupTask.Result;
         if (lookupRes.IsSuccess && lookupRes.Data is not null)
         {
             _lookups = lookupRes.Data;
         }
 
-        await LoadAsync();
+        ApplyBrfResult(brfTask.Result);
+        _loading = false;
     }
 
     private async Task LoadAsync()
     {
         _loading = true;
         var res = await ApiClient.GetBrfAsync(Id);
+        ApplyBrfResult(res);
+        _loading = false;
+    }
+
+    private void ApplyBrfResult(ApiResult<BrfModel> res)
+    {
         if (res.IsSuccess && res.Data is not null)
         {
-            _brf = res.Data;
-            _conclusionForm = new Conclusion
-            {
-                Category = _brf.Conclusion.Category,
-                CategoryNote = _brf.Conclusion.CategoryNote,
-                Recommendation = _brf.Conclusion.Recommendation
-            };
+            SetBrf(res.Data);
+            _error = null;
         }
         else
         {
             _error = res.ErrorMessage;
         }
-        _loading = false;
+    }
+
+    private void SetBrf(BrfModel brf)
+    {
+        _brf = brf;
+        _sortedHistory = brf.History.OrderByDescending(static x => x.Timestamp).ToList();
+        _conclusionForm = new Conclusion
+        {
+            Category = brf.Conclusion.Category,
+            CategoryNote = brf.Conclusion.CategoryNote,
+            Recommendation = brf.Conclusion.Recommendation
+        };
     }
 
     private async Task FinalizeAsync()
@@ -71,7 +89,7 @@ public partial class BrfDetail
 
         if (res.IsSuccess && res.Data is not null)
         {
-            _brf = res.Data;
+            SetBrf(res.Data);
             ToastService.Success("Dokumen difinalisasi", $"Nomor dokumen terbit: {res.Data.DocumentNumber}");
         }
         else
@@ -98,7 +116,7 @@ public partial class BrfDetail
 
         if (res.IsSuccess && res.Data is not null)
         {
-            _brf = res.Data;
+            SetBrf(res.Data);
             ToastService.Success("Ulasan tersimpan", $"Status dokumen: {_brf.Status}");
         }
         else
@@ -107,12 +125,5 @@ public partial class BrfDetail
         }
     }
 
-    private async Task HandleScoreSavedAsync(BrfScore score)
-    {
-        await LoadAsync();
-    }
-
+    private Task HandleScoreSavedAsync(BrfScore score) => LoadAsync();
 }
-
-
-

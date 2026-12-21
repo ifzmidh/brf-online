@@ -1,6 +1,6 @@
 @using static BrfOnline.Components.Ui.UiHelpers
 
-<nav aria-label="Navigasi halaman" class="@Cn("flex flex-wrap items-center justify-between gap-3 text-sm", Class)" @attributes="AdditionalAttributes">
+<nav data-slot="pagination" aria-label="Navigasi halaman" class="@Cn("flex flex-wrap items-center justify-between gap-3 text-sm", Class)" @attributes="AdditionalAttributes">
     <p class="text-xs text-muted-foreground">
         Halaman <span class="font-medium text-foreground">@CurrentPage</span> dari <span class="font-medium text-foreground">@TotalPages</span>
         @if (TotalItems.HasValue)
@@ -15,7 +15,8 @@
         </Button>
         @foreach (var p in VisiblePages)
         {
-            <Button Variant="@(p == CurrentPage ? "default" : "outline")"
+            <Button @key="p"
+                    Variant="@(p == CurrentPage ? "default" : "outline")"
                     Size="sm"
                     Class="min-w-8 px-2"
                     OnClick="() => GoTo(p)">
@@ -34,10 +35,7 @@
     [Parameter] public int TotalPages { get; set; } = 1;
     [Parameter] public int? TotalItems { get; set; }
     [Parameter] public EventCallback<int> PageChanged { get; set; }
-    [Parameter] public string Variant { get; set; } = "default";
-    [Parameter] public string Size { get; set; } = "default";
     [Parameter] public string? Class { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     private IEnumerable<int> VisiblePages

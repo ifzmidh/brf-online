@@ -1,6 +1,6 @@
 @using static BrfOnline.Components.Ui.UiHelpers
 
-<span class="@Cn(BaseClass, VariantClass, SizeClass, Class)" @attributes="AdditionalAttributes">
+<span data-slot="badge" class="@Cn(BaseClass, VariantClass, SizeClass, Class)" @attributes="AdditionalAttributes">
     @ChildContent
 </span>
 
@@ -11,7 +11,7 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
-    private const string BaseClass = "inline-flex items-center rounded-full border font-semibold transition-colors";
+    private const string BaseClass = "inline-flex items-center justify-center rounded-md border font-medium whitespace-nowrap transition-colors";
 
     private string SizeClass => Size switch
     {
@@ -24,9 +24,9 @@
     {
         "secondary" or "draft" => "border-transparent bg-secondary text-secondary-foreground",
         "outline" => "border-border text-foreground",
-        "reviewed" => "border-primary/60 bg-primary/10 text-primary",
+        "reviewed" => "border-primary/40 bg-primary/10 text-primary",
         "destructive" or "error" => "border-transparent bg-destructive text-destructive-foreground",
-        "success" or "scored" => "border-success/40 bg-success/15 text-foreground dark:bg-success/25",
+        "success" or "scored" => "border-success/40 bg-success/15 text-foreground",
         "final" => "border-transparent bg-primary text-primary-foreground",
         _ => "border-transparent bg-primary text-primary-foreground"
     };

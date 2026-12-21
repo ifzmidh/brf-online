@@ -24,11 +24,11 @@ else if (!string.IsNullOrWhiteSpace(_error))
 else
 {
     <div class="space-y-6">
-        @if (_savedScore is not null && ScoreCalculator.HasCriteriaChanged(_savedScore, _allCriteria))
+        @if (_hasCriteriaChanged)
         {
             <Alert Variant="info" IconName="info">
                 <AlertTitle>Snapshot Penilaian</AlertTitle>
-                <AlertDescription class="flex flex-wrap items-center gap-2">
+                <AlertDescription Class="flex flex-wrap items-center gap-2">
                     <Badge Variant="outline" Size="sm">Kriteria telah berubah sejak penilaian</Badge>
                     <span>Nilai resmi tetap menggunakan bobot dan skala saat penilaian dilakukan.</span>
                 </AlertDescription>
@@ -49,15 +49,16 @@ else
                 }
                 else
                 {
+                    var previewScore = LivePreviewScore;
                     <!-- Pratinjau Skor Langsung -->
                     <Card>
                         <CardContent Class="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
                             <div class="space-y-1">
                                 <p class="text-xs font-medium text-muted-foreground">Pratinjau Total Skor (ScoreCalculator)</p>
-                                <p class="text-3xl font-bold text-primary">@LivePreviewScore.ToString("0.##") <span class="text-sm font-normal text-muted-foreground">/ 100</span></p>
+                                <p class="text-3xl font-bold text-primary">@previewScore.ToString("0.##") <span class="text-sm font-normal text-muted-foreground">/ 100</span></p>
                             </div>
-                            <div class="w-full sm:w-64 space-y-1.5">
-                                <Progress Value="@((double)LivePreviewScore)" Variant="@(LivePreviewScore >= 70 ? "success" : "default")" />
+                            <div class="w-full space-y-1.5 sm:w-64">
+                                <Progress Value="@((double)previewScore)" Variant="@(previewScore >= 70 ? "success" : "default")" />
                                 @if (_savedScore is not null)
                                 {
                                     <p class="text-right text-xs text-muted-foreground">
@@ -70,18 +71,15 @@ else
 
                     @foreach (var criterion in _activeCriteria)
                     {
-                        var entry = _draftEntries.First(e => e.CriterionId == criterion.Id);
-                        var radioOptions = criterion.Levels
-                            .OrderBy(l => l.Value)
-                            .Select(l => new RadioGroup<int>.Option(l.Value, l.Label, l.Description))
-                            .ToList();
+                        var entry = _entryByCriterion[criterion.Id];
+                        var radioOptions = _radioOptionsByCriterion[criterion.Id];
 
-                        <Card>
+                        <Card @key="criterion.Id">
                             <CardHeader Class="pb-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
                                         <Badge Variant="outline" Size="sm">@criterion.Code</Badge>
-                                        <CardTitle class="text-base">@criterion.Name</CardTitle>
+                                        <CardTitle Class="text-base">@criterion.Name</CardTitle>
                                     </div>
                                     <Badge Variant="secondary">Bobot @criterion.Weight.ToString("0.##")%</Badge>
                                 </div>
@@ -104,14 +102,14 @@ else
                     }
 
                     <Card>
-                        <CardHeader><CardTitle class="text-base">Catatan Penilaian Umum</CardTitle></CardHeader>
+                        <CardHeader><CardTitle Class="text-base">Catatan Penilaian Umum</CardTitle></CardHeader>
                         <CardContent>
                             <Textarea @bind-Value="_generalNote" Rows="3" Placeholder="Ringkasan catatan penilaian Business Solution..." />
                         </CardContent>
                         <CardFooter Class="justify-end border-t pt-4">
                             <Button Loading="_saving" Disabled="@(!AllCriteriaSelected)" OnClick="SaveScoreAsync">
                                 <Icon Name="check" Size="sm" />
-                                <span>Simpan Penilaian (@LivePreviewScore.ToString("0.##"))</span>
+                                <span>Simpan Penilaian (@previewScore.ToString("0.##"))</span>
                             </Button>
                         </CardFooter>
                     </Card>
@@ -134,10 +132,10 @@ else
                                 <BrfStatusBadge Status="Brf.Status" />
                             </div>
                         </CardHeader>
-                        <CardContent class="space-y-3">
+                        <CardContent Class="space-y-3">
                             @foreach (var entry in _savedScore.Entries)
                             {
-                                <div class="flex items-center justify-between rounded-md border p-3 text-sm">
+                                <div @key="entry.CriterionId" class="flex items-center justify-between rounded-md border p-3 text-sm">
                                     <div>
                                         <p class="font-medium">@entry.CriterionName <span class="text-xs text-muted-foreground">(Bobot @entry.Weight.ToString("0.##")%)</span></p>
                                         @if (!string.IsNullOrWhiteSpace(entry.Note))
@@ -163,14 +161,17 @@ else
     private List<ScoreCriterion> _allCriteria = [];
     private List<ScoreCriterion> _activeCriteria = [];
     private List<ScoreEntry> _draftEntries = [];
+    private readonly Dictionary<Guid, ScoreEntry> _entryByCriterion = [];
+    private readonly Dictionary<Guid, IReadOnlyList<RadioGroup<int>.Option>> _radioOptionsByCriterion = [];
     private BrfScore? _savedScore;
+    private bool _hasCriteriaChanged;
     private string? _generalNote;
     private bool _loading = true;
     private bool _saving;
     private string? _error;
 
     private decimal LivePreviewScore => ScoreCalculator.CalculateTotal(_draftEntries);
-    private bool AllCriteriaSelected => _draftEntries.Count > 0 && _draftEntries.All(e => e.Value > 0);
+    private bool AllCriteriaSelected => _draftEntries.Count > 0 && _draftEntries.All(static e => e.Value > 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -182,8 +183,12 @@ else
         _loading = true;
         _error = null;
 
-        var criteriaRes = await ApiClient.GetCriteriaAsync();
-        var scoreRes = await ApiClient.GetScoreAsync(Brf.Id);
+        var criteriaTask = ApiClient.GetCriteriaAsync();
+        var scoreTask = ApiClient.GetScoreAsync(Brf.Id);
+        await Task.WhenAll(criteriaTask, scoreTask);
+
+        var criteriaRes = criteriaTask.Result;
+        var scoreRes = scoreTask.Result;
 
         if (!criteriaRes.IsSuccess || criteriaRes.Data is null)
         {
@@ -193,15 +198,23 @@ else
         }
 
         _allCriteria = criteriaRes.Data;
-        _activeCriteria = _allCriteria.Where(c => c.IsActive).OrderBy(c => c.SortOrder).ToList();
+        _activeCriteria = _allCriteria.Where(static c => c.IsActive).OrderBy(static c => c.SortOrder).ToList();
         _savedScore = scoreRes.IsSuccess ? scoreRes.Data : null;
+        _hasCriteriaChanged = _savedScore is not null && ScoreCalculator.HasCriteriaChanged(_savedScore, _allCriteria);
         _generalNote = _savedScore?.Note;
 
-        _draftEntries = _activeCriteria.Select(c =>
+        _draftEntries = new List<ScoreEntry>(_activeCriteria.Count);
+        _entryByCriterion.Clear();
+        _radioOptionsByCriterion.Clear();
+
+        var savedByCriterion = _savedScore?.Entries.ToDictionary(static e => e.CriterionId);
+
+        foreach (var c in _activeCriteria)
         {
-            var prev = _savedScore?.Entries.FirstOrDefault(e => e.CriterionId == c.Id);
-            var maxVal = c.Levels.Count > 0 ? c.Levels.Max(l => l.Value) : 5;
-            return new ScoreEntry
+            ScoreEntry? prev = null;
+            savedByCriterion?.TryGetValue(c.Id, out prev);
+            var maxVal = c.Levels.Count > 0 ? c.Levels.Max(static l => l.Value) : 5;
+            var entry = new ScoreEntry
             {
                 CriterionId = c.Id,
                 CriterionName = c.Name,
@@ -210,7 +223,13 @@ else
                 Value = prev?.Value ?? 0,
                 Note = prev?.Note
             };
-        }).ToList();
+            _draftEntries.Add(entry);
+            _entryByCriterion[c.Id] = entry;
+            _radioOptionsByCriterion[c.Id] = c.Levels
+                .OrderBy(static l => l.Value)
+                .Select(static l => new RadioGroup<int>.Option(l.Value, l.Label, l.Description))
+                .ToList();
+        }
 
         _loading = false;
     }
@@ -227,7 +246,7 @@ else
         var payload = new BrfScore
         {
             BrfId = Brf.Id,
-            Entries = _draftEntries.Select(e => new ScoreEntry
+            Entries = _draftEntries.Select(static e => new ScoreEntry
             {
                 CriterionId = e.CriterionId,
                 CriterionName = e.CriterionName,
@@ -245,6 +264,7 @@ else
         if (res.IsSuccess && res.Data is not null)
         {
             _savedScore = res.Data;
+            _hasCriteriaChanged = ScoreCalculator.HasCriteriaChanged(_savedScore, _allCriteria);
             ToastService.Success("Penilaian tersimpan", $"Skor resmi: {res.Data.TotalScore:0.##} / 100");
             await OnScoreSaved.InvokeAsync(res.Data);
         }

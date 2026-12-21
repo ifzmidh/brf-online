@@ -8,12 +8,10 @@ public partial class Home
 {
     private bool _loading = true;
     private string? _error;
-    private List<Brf> _brfs = [];
     private List<Brf> _topBrfs = [];
     private List<DashboardStat> _stats = [];
     private List<string> _updates = [];
 
-    private string RoleContext => AuthProvider.CurrentUser.Role;
     private string Greeting => AuthProvider.CurrentUser.Role switch
     {
         "Pemohon" => "Selamat datang kembali",
@@ -60,7 +58,6 @@ public partial class Home
     {
         _loading = true;
         _error = null;
-        StateHasChanged();
 
         var result = await ApiClient.GetBrfsAsync(new BrfListQuery
         {
@@ -74,125 +71,114 @@ public partial class Home
         {
             _error = result.ErrorMessage ?? "Gagal memuat data BRF.";
             _loading = false;
-            StateHasChanged();
             return;
         }
 
-        _brfs = result.Data.Items;
-        BuildStats();
-        BuildUpdates();
-        BuildTopBrfs();
+        BuildDashboardData(result.Data.Items);
         _loading = false;
-        StateHasChanged();
     }
 
-    private void BuildStats()
+    private void BuildDashboardData(List<Brf> brfs)
     {
-        var drafts = _brfs.Count(x => x.Status == BrfStatus.Draft);
-        var finals = _brfs.Count(x => x.Status == BrfStatus.Final);
-        var reviewed = _brfs.Count(x => x.Status == BrfStatus.Reviewed);
-        var scored = _brfs.Count(x => x.Status == BrfStatus.Scored);
-        var scores = _brfs.Where(x => x.TotalScore.HasValue).Select(x => x.TotalScore!.Value).ToArray();
-        var canReview = AuthProvider.CurrentUser.Permissions.Contains(Permissions.ConclusionWrite);
-        var canScore = AuthProvider.CurrentUser.Permissions.Contains(Permissions.ScoreWrite);
+        var drafts = 0;
+        var finals = 0;
+        var reviewed = 0;
+        var scored = 0;
+        decimal scoreSum = 0;
+        var scoreCount = 0;
+        Brf? latest = null;
 
-        if (AuthProvider.CurrentUser.Role == "Pemohon")
+        foreach (var item in brfs)
         {
-            _stats =
-            [
-                new("Total Pengajuan", _brfs.Count),
+            switch (item.Status)
+            {
+                case BrfStatus.Draft: drafts++; break;
+                case BrfStatus.Final: finals++; break;
+                case BrfStatus.Reviewed: reviewed++; break;
+                case BrfStatus.Scored: scored++; break;
+            }
+
+            if (item.TotalScore.HasValue)
+            {
+                scoreSum += item.TotalScore.Value;
+                scoreCount++;
+            }
+
+            if (latest is null || item.UpdatedAt > latest.UpdatedAt)
+            {
+                latest = item;
+            }
+        }
+
+        var user = AuthProvider.CurrentUser;
+        var canReview = user.Permissions.Contains(Permissions.ConclusionWrite);
+        var canScore = user.Permissions.Contains(Permissions.ScoreWrite);
+
+        _stats = user.Role == "Pemohon"
+            ? [
+                new("Total Pengajuan", brfs.Count),
                 new("Draft", drafts),
                 new("Menunggu Review", finals),
                 new("Selesai", reviewed + scored)
-            ];
-        }
-        else if (canReview && canScore)
-        {
-            _stats =
-            [
+            ]
+            : canReview && canScore
+            ? [
                 new("Perlu Direview", finals),
                 new("Siap Dinilai", reviewed),
                 new("Sudah Dinilai", scored),
                 new("Total Dokumen Aktif", finals + reviewed + scored)
-            ];
-        }
-        else if (canReview)
-        {
-            _stats =
-            [
+            ]
+            : canReview
+            ? [
                 new("Perlu Direview", finals),
                 new("Sudah Direview", reviewed),
                 new("Total Dokumen Aktif", finals + reviewed + scored),
                 new("Sudah Dinilai", scored)
-            ];
-        }
-        else if (canScore)
-        {
-            _stats =
-            [
+            ]
+            : canScore
+            ? [
                 new("Menunggu Penilaian", reviewed),
                 new("Sudah Dinilai", scored),
                 new("Total BRF Final", finals + reviewed + scored),
-                new("Skor Rata-rata", scores.Length == 0 ? 0 : (int)Math.Round(scores.Average()))
-            ];
-        }
-        else
-        {
-            _stats =
-            [
-                new("Total BRF", _brfs.Count),
+                new("Skor Rata-rata", scoreCount == 0 ? 0 : (int)Math.Round(scoreSum / scoreCount))
+            ]
+            : [
+                new("Total BRF", brfs.Count),
                 new("Menunggu Review", finals),
                 new("Reviewed", reviewed),
                 new("Scored", scored)
             ];
-        }
-    }
 
-    private void BuildUpdates()
-    {
-        var items = new List<string>();
-        var role = AuthProvider.CurrentUser.Role;
-        var finals = _brfs.Count(x => x.Status == BrfStatus.Final);
-        var reviewed = _brfs.Count(x => x.Status == BrfStatus.Reviewed);
-        var drafts = _brfs.Count(x => x.Status == BrfStatus.Draft);
-
-        if (role == "Pemohon")
+        var updates = new List<string>(4);
+        if (user.Role == "Pemohon")
         {
-            if (drafts > 0) items.Add($"{drafts} draft belum difinalisasi.");
-            if (finals > 0) items.Add($"{finals} BRF menunggu review.");
+            if (drafts > 0) updates.Add($"{drafts} draft belum difinalisasi.");
+            if (finals > 0) updates.Add($"{finals} BRF menunggu review.");
         }
         else
         {
-            if (AuthProvider.CurrentUser.Permissions.Contains(Permissions.ConclusionWrite) && finals > 0)
-                items.Add($"{finals} BRF baru menunggu review.");
-            if (AuthProvider.CurrentUser.Permissions.Contains(Permissions.ScoreWrite) && reviewed > 0)
-                items.Add($"{reviewed} BRF siap untuk penilaian.");
+            if (canReview && finals > 0) updates.Add($"{finals} BRF baru menunggu review.");
+            if (canScore && reviewed > 0) updates.Add($"{reviewed} BRF siap untuk penilaian.");
         }
 
-        var latest = _brfs.OrderByDescending(x => x.UpdatedAt).FirstOrDefault();
-        if (latest is not null)
-            items.Add($"Pembaruan terbaru: {latest.Title} ({latest.UpdatedAt.ToLocalTime():dd MMM HH:mm}).");
+        if (latest is not null && updates.Count < 4)
+        {
+            updates.Add($"Pembaruan terbaru: {latest.Title} ({latest.UpdatedAt.ToLocalTime():dd MMM HH:mm}).");
+        }
+        _updates = updates;
 
-        _updates = items.Take(4).ToList();
-    }
-
-    private void BuildTopBrfs()
-    {
-        var canReviewOrScore = AuthProvider.CurrentUser.Permissions.Contains(Permissions.ConclusionWrite)
-            || AuthProvider.CurrentUser.Permissions.Contains(Permissions.ScoreWrite);
-
-        _topBrfs = canReviewOrScore
-            ? _brfs.OrderBy(x => x.Status switch
+        _topBrfs = (canReview || canScore)
+            ? brfs.OrderBy(static x => x.Status switch
                 {
                     BrfStatus.Final => 0,
                     BrfStatus.Reviewed => 1,
                     BrfStatus.Scored => 2,
                     _ => 3
                 })
-                .ThenByDescending(x => x.UpdatedAt)
+                .ThenByDescending(static x => x.UpdatedAt)
                 .Take(5)
                 .ToList()
-            : _brfs.OrderByDescending(x => x.UpdatedAt).Take(5).ToList();
+            : brfs.Take(5).ToList();
     }
 
     private void NavigateToCreateBrf() => Nav.NavigateTo("/brf/new");
@@ -205,4 +191,3 @@ public partial class Home
 
     private sealed record DashboardStat(string Label, int Value);
 }
-

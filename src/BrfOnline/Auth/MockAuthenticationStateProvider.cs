@@ -9,6 +9,7 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
     private const string StorageKey = "brf-mock-user-id";
     private readonly IJSRuntime _js;
     private MockUser _currentUser = MockUsers.Default;
+    private AuthenticationState? _cachedState;
     private bool _initialized;
 
     public MockAuthenticationStateProvider(IJSRuntime js)
@@ -35,14 +36,16 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
             {
                 // Abaikan jika JS interop belum tersedia (mis. saat unit test)
             }
+            _cachedState = new AuthenticationState(BuildPrincipal(_currentUser));
         }
 
-        return new AuthenticationState(BuildPrincipal(_currentUser));
+        return _cachedState ??= new AuthenticationState(BuildPrincipal(_currentUser));
     }
 
     public async Task SwitchUserAsync(string userId)
     {
         _currentUser = MockUsers.FindById(userId);
+        _cachedState = new AuthenticationState(BuildPrincipal(_currentUser));
         try
         {
             await _js.InvokeVoidAsync("localStorage.setItem", StorageKey, _currentUser.Id);
@@ -51,12 +54,12 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
         {
             // Abaikan jika JS interop tidak tersedia
         }
-        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(BuildPrincipal(_currentUser))));
+        NotifyAuthenticationStateChanged(Task.FromResult(_cachedState));
     }
 
     private static ClaimsPrincipal BuildPrincipal(MockUser user)
     {
-        var claims = new List<Claim>
+        var claims = new List<Claim>(6 + user.Permissions.Length)
         {
             new(ClaimTypes.NameIdentifier, user.Id),
             new(ClaimTypes.Name, user.Name),

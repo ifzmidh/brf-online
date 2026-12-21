@@ -2,12 +2,15 @@
 @inject ToastService ToastService
 @using static BrfOnline.Components.Ui.UiHelpers
 
-<div aria-live="polite"
+<div data-slot="toaster"
+     aria-live="polite"
      aria-label="Notifikasi"
      class="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2 p-2">
     @foreach (var toast in ToastService.Toasts)
     {
-        <div role="status"
+        <div @key="toast.Id"
+             data-slot="toast"
+             role="status"
              class="@Cn("pointer-events-auto flex items-start gap-3 rounded-lg border p-4 shadow-lg transition-all", GetVariantClass(toast.Variant))">
             <Icon Name="@GetIconName(toast.Variant)" Class="mt-0.5 h-4 w-4 shrink-0" />
             <div class="flex-1 space-y-0.5 text-sm">
@@ -19,7 +22,7 @@
             </div>
             <button type="button"
                     aria-label="Tutup notifikasi"
-                    class="rounded-sm p-0.5 opacity-70 hover:opacity-100"
+                    class="cursor-pointer rounded-sm p-0.5 opacity-70 transition-opacity hover:opacity-100"
                     @onclick="() => ToastService.Dismiss(toast.Id)">
                 <Icon Name="x" Size="xs" />
             </button>

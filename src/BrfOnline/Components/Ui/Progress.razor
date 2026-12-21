@@ -1,13 +1,15 @@
 @using static BrfOnline.Components.Ui.UiHelpers
 @using System.Globalization
 
-<div role="progressbar"
+<div data-slot="progress"
+     role="progressbar"
      aria-valuenow="@ClampedValue"
      aria-valuemin="0"
      aria-valuemax="@Max"
-     class="@Cn("relative w-full overflow-hidden rounded-full bg-secondary", SizeClass, Class)"
+     class="@Cn("relative w-full overflow-hidden rounded-full bg-primary/15", SizeClass, Class)"
      @attributes="AdditionalAttributes">
-    <div class="@Cn("h-full transition-all duration-300", IndicatorClass)"
+    <div data-slot="progress-indicator"
+         class="@Cn("h-full transition-all duration-300", IndicatorClass)"
          style="width: @Percent.ToString("0.##", CultureInfo.InvariantCulture)%"></div>
 </div>
 
@@ -17,7 +19,6 @@
     [Parameter] public string Variant { get; set; } = "default";
     [Parameter] public string Size { get; set; } = "default";
     [Parameter] public string? Class { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
     private double ClampedValue => Math.Clamp(Value, 0, Max <= 0 ? 100 : Max);
@@ -26,8 +27,8 @@
     private string SizeClass => Size switch
     {
         "sm" => "h-1.5",
-        "lg" => "h-3.5",
-        _ => "h-2.5"
+        "lg" => "h-3",
+        _ => "h-2"
     };
 
     private string IndicatorClass => Variant switch

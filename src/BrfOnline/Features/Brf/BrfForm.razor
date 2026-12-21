@@ -11,7 +11,7 @@
 
 <NavigationLock ConfirmExternalNavigation="@_isDirty" OnBeforeInternalNavigation="HandleBeforeInternalNavigation" />
 
-<div class="brf-form space-y-6">
+<div class="space-y-6">
     <div class="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-2xl font-bold tracking-tight">@(_isEdit ? "Edit Draft BRF" : "Buat BRF Baru")</h1>
@@ -45,7 +45,7 @@
     }
     else
     {
-        <Stepper Steps="_stepItems" @bind-CurrentStep="_currentStep" AllowStepClick="false" />
+        <Stepper Steps="_stepItems" CurrentStep="_currentStep" CurrentStepChanged="SetStep" AllowStepClick="false" />
 
         @if (_errors.Count > 0)
         {
@@ -57,7 +57,7 @@
 
         <Card>
             <CardHeader>
-                <CardTitle>Langkah @(_currentStep + 1): @_stepTitles[_currentStep]</CardTitle>
+                <CardTitle>Langkah @(_currentStep + 1): @StepTitles[_currentStep]</CardTitle>
             </CardHeader>
             <CardContent Class="space-y-5">
                 @if (_currentStep == 0)
@@ -74,7 +74,7 @@
                                     Placeholder="Pilih jenis kebutuhan...">
                                 @foreach (var rt in _lookups.RequestTypes)
                                 {
-                                    <SelectItem Value="@rt" Label="@rt" />
+                                    <SelectItem @key="rt" Value="@rt" Label="@rt" />
                                 }
                             </Select>
                         </FormField>
@@ -84,7 +84,7 @@
                                     Placeholder="Pilih departemen...">
                                 @foreach (var dept in _lookups.Departments)
                                 {
-                                    <SelectItem Value="@dept.Id" Label="@dept.Name" />
+                                    <SelectItem @key="dept.Id" Value="@dept.Id" Label="@dept.Name" />
                                 }
                             </Select>
                         </FormField>
@@ -94,7 +94,7 @@
                                     Placeholder="Pilih fasilitator...">
                                 @foreach (var fac in _lookups.Facilitators)
                                 {
-                                    <SelectItem Value="@fac.Name" Label="@fac.Name" />
+                                    <SelectItem @key="fac.Name" Value="@fac.Name" Label="@fac.Name" />
                                 }
                             </Select>
                         </FormField>
@@ -154,7 +154,7 @@
                                     Placeholder="Pilih rentang jumlah pengguna...">
                                 @foreach (var rng in _lookups.UserCountRanges)
                                 {
-                                    <SelectItem Value="@rng" Label="@rng" />
+                                    <SelectItem @key="rng" Value="@rng" Label="@rng" />
                                 }
                             </Select>
                         </FormField>
@@ -179,9 +179,9 @@
                             <Select Value="@(_model.Estimation.TargetYear?.ToString())"
                                     ValueChanged="OnTargetYearChanged"
                                     Placeholder="Pilih tahun...">
-                                @for (var y = DateTime.Today.Year; y <= DateTime.Today.Year + 5; y++)
+                                @foreach (var y in TargetYears)
                                 {
-                                    <SelectItem Value="@y.ToString()" Label="@y.ToString()" />
+                                    <SelectItem @key="y" Value="@y" Label="@y" />
                                 }
                             </Select>
                         </FormField>
@@ -196,7 +196,7 @@
                             @if (_model.Estimation.AvailableBudget.HasValue)
                             {
                                 <p class="mt-1 text-xs text-muted-foreground">
-                                    Terformat: <span class="font-medium text-foreground">Rp @_model.Estimation.AvailableBudget.Value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))</span>
+                                    Terformat: <span class="font-medium text-foreground">Rp @_model.Estimation.AvailableBudget.Value.ToString("N0", IdCulture)</span>
                                 </p>
                             }
                         </FormField>
@@ -239,7 +239,7 @@
             </CardContent>
 
             <CardFooter Class="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-                <Button Variant="outline" Disabled="@(_currentStep <= 0)" OnClick="() => _currentStep--">
+                <Button Variant="outline" Disabled="@(_currentStep <= 0)" OnClick="PrevStep">
                     <Icon Name="chevron-left" Size="sm" />
                     <span>Sebelumnya</span>
                 </Button>
@@ -248,7 +248,7 @@
                     <Button Variant="secondary" Loading="_saving" Disabled="_finalizing" OnClick="SaveDraftAsync">
                         Simpan Draft
                     </Button>
-                    @if (_currentStep < _stepTitles.Length - 1)
+                    @if (_currentStep < StepTitles.Length - 1)
                     {
                         <Button OnClick="NextStep">
                             <span>Berikutnya</span>
@@ -283,5 +283,3 @@
              ConfirmText="Ya, Finalisasi"
              Loading="_finalizing"
              OnConfirm="FinalizeAsync" />
-
-

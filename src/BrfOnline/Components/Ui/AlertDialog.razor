@@ -2,18 +2,19 @@
 
 @if (Open)
 {
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" @onkeydown="HandleKeyDown">
-        <div class="fixed inset-0 bg-background/80 backdrop-blur-xs" aria-hidden="true"></div>
+    <div data-slot="alert-dialog" class="fixed inset-0 z-50 flex items-center justify-center p-4" @onkeydown="HandleKeyDown">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-[2px]" aria-hidden="true"></div>
 
-        <div role="alertdialog"
+        <div data-slot="alert-dialog-content"
+             role="alertdialog"
              aria-modal="true"
              aria-labelledby="@_titleId"
              aria-describedby="@_descId"
              tabindex="-1"
-             class="@Cn("relative z-50 w-full max-w-md rounded-lg border bg-card p-6 text-card-foreground shadow-lg focus:outline-none", Class)"
+             class="@Cn("relative z-50 w-full max-w-md rounded-xl border bg-background p-6 text-foreground shadow-lg focus:outline-none", Class)"
              @attributes="AdditionalAttributes">
             <div class="space-y-2">
-                <h2 id="@_titleId" class="text-lg font-semibold">@Title</h2>
+                <h2 id="@_titleId" class="text-lg font-semibold leading-none tracking-tight">@Title</h2>
                 @if (!string.IsNullOrWhiteSpace(Description))
                 {
                     <p id="@_descId" class="text-sm text-muted-foreground">@Description</p>
@@ -41,8 +42,6 @@
     [Parameter] public string ConfirmVariant { get; set; } = "default";
     [Parameter] public bool Loading { get; set; }
     [Parameter] public EventCallback OnConfirm { get; set; }
-    [Parameter] public string Variant { get; set; } = "default";
-    [Parameter] public string Size { get; set; } = "default";
     [Parameter] public string? Class { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }

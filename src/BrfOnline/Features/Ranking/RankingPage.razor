@@ -27,9 +27,9 @@
         <CardContent Class="pt-6">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Select Value="@_yearFilter" ValueChanged="OnYearChanged" Placeholder="Semua Tahun Target">
-                    @for (var y = DateTime.Today.Year; y <= DateTime.Today.Year + 5; y++)
+                    @foreach (var y in TargetYears)
                     {
-                        <SelectItem Value="@y.ToString()" Label="@y.ToString()" />
+                        <SelectItem @key="y" Value="@y" Label="@y" />
                     }
                 </Select>
 
@@ -43,14 +43,14 @@
                 <Select Value="@_query.DepartmentId" ValueChanged="OnDepartmentChanged" Placeholder="Semua Departemen">
                     @foreach (var dept in _lookups.Departments)
                     {
-                        <SelectItem Value="@dept.Id" Label="@dept.Name" />
+                        <SelectItem @key="dept.Id" Value="@dept.Id" Label="@dept.Name" />
                     }
                 </Select>
 
                 <Select Value="@_query.RequestType" ValueChanged="OnRequestTypeChanged" Placeholder="Semua Jenis">
                     @foreach (var rt in _lookups.RequestTypes)
                     {
-                        <SelectItem Value="@rt" Label="@rt" />
+                        <SelectItem @key="rt" Value="@rt" Label="@rt" />
                     }
                 </Select>
             </div>
@@ -63,7 +63,7 @@
             <CardContent Class="space-y-3 pt-6">
                 @for (var i = 0; i < 4; i++)
                 {
-                    <Skeleton Class="h-10 w-full" />
+                    <Skeleton @key="i" Class="h-10 w-full" />
                 }
             </CardContent>
         </Card>
@@ -94,7 +94,7 @@
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Usulan</th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Departemen</th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Jenis</th>
-                    <th class="h-10 px-4 text-left font-medium text-muted-foreground min-w-36">Skor</th>
+                    <th class="h-10 min-w-36 px-4 text-left font-medium text-muted-foreground">Skor</th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Target</th>
                     <th class="h-10 px-4 text-left font-medium text-muted-foreground">Kategori</th>
                 </tr>
@@ -102,7 +102,7 @@
             <ChildContent>
                 @foreach (var item in _items)
                 {
-                    <tr class="cursor-pointer" @onclick="@(() => Nav.NavigateTo($"/brf/{item.BrfId}"))">
+                    <tr @key="item.BrfId" class="cursor-pointer" @onclick="@(() => Nav.NavigateTo($"/brf/{item.BrfId}"))">
                         <td class="p-4 text-center">
                             <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
                                 @item.Rank
@@ -142,6 +142,8 @@
 </div>
 
 @code {
+    private static readonly string[] TargetYears = Enumerable.Range(DateTime.Today.Year, 6).Select(static y => y.ToString()).ToArray();
+
     private readonly RankingQuery _query = new();
     private LookupData _lookups = new();
     private List<RankingItem> _items = [];
@@ -152,12 +154,18 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var lookupRes = await ApiClient.GetLookupsAsync();
+        var lookupTask = ApiClient.GetLookupsAsync();
+        var rankingTask = ApiClient.GetRankingAsync(_query);
+        await Task.WhenAll(lookupTask, rankingTask);
+
+        var lookupRes = lookupTask.Result;
         if (lookupRes.IsSuccess && lookupRes.Data is not null)
         {
             _lookups = lookupRes.Data;
         }
-        await LoadAsync();
+
+        ApplyRankingResult(rankingTask.Result);
+        _loading = false;
     }
 
     private async Task LoadAsync()
@@ -165,15 +173,21 @@
         _loading = true;
         _error = null;
         var res = await ApiClient.GetRankingAsync(_query);
+        ApplyRankingResult(res);
+        _loading = false;
+    }
+
+    private void ApplyRankingResult(ApiResult<List<RankingItem>> res)
+    {
         if (res.IsSuccess && res.Data is not null)
         {
             _items = res.Data;
+            _error = null;
         }
         else
         {
             _error = res.ErrorMessage ?? "Gagal memuat ranking.";
         }
-        _loading = false;
     }
 
     private Task OnYearChanged(string? val)
@@ -206,31 +220,32 @@
     {
         if (_items.Count == 0) return;
 
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(_items.Count * 96);
         sb.AppendLine("Peringkat,No Dokumen,Usulan,Departemen,Jenis,Skor,Target,Kategori");
         foreach (var r in _items)
         {
             var target = r.TargetQuarter.HasValue ? $"Q{r.TargetQuarter} {r.TargetYear}" : "-";
-            sb.AppendLine(string.Join(",",
-                r.Rank.ToString(),
-                CsvEscape(r.DocumentNumber ?? "-"),
-                CsvEscape(r.Title),
-                CsvEscape(r.Department),
-                CsvEscape(r.RequestType),
-                r.TotalScore.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
-                CsvEscape(target),
-                CsvEscape(r.Category ?? "-")));
+            sb.Append(r.Rank).Append(',')
+              .Append(CsvEscape(r.DocumentNumber ?? "-")).Append(',')
+              .Append(CsvEscape(r.Title)).Append(',')
+              .Append(CsvEscape(r.Department)).Append(',')
+              .Append(CsvEscape(r.RequestType)).Append(',')
+              .Append(r.TotalScore.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)).Append(',')
+              .Append(CsvEscape(target)).Append(',')
+              .AppendLine(CsvEscape(r.Category ?? "-"));
         }
 
-        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+        var contentBytes = Encoding.UTF8.GetBytes(sb.ToString());
+        var preamble = Encoding.UTF8.GetPreamble();
+        var bytes = new byte[preamble.Length + contentBytes.Length];
+        Buffer.BlockCopy(preamble, 0, bytes, 0, preamble.Length);
+        Buffer.BlockCopy(contentBytes, 0, bytes, preamble.Length, contentBytes.Length);
+
         var fileName = $"ranking-brf-{DateTime.Today:yyyyMMdd}.csv";
         await JS.InvokeVoidAsync("brfInterop.downloadFromBytes", fileName, "text/csv;charset=utf-8", bytes);
         ToastService.Success("CSV diekspor", fileName);
     }
 
     private static string CsvEscape(string value)
-    {
-        var escaped = value.Replace("\"", "\"\"");
-        return $"\"{escaped}\"";
-    }
+        => $"\"{value.Replace("\"", "\"\"")}\"";
 }

@@ -1,13 +1,8 @@
 @using static BrfOnline.Components.Ui.UiHelpers
 
-<div class="@Cn("animate-pulse rounded-md bg-muted", Class)" aria-hidden="true" @attributes="AdditionalAttributes">
-    @ChildContent
-</div>
+<div data-slot="skeleton" class="@Cn("animate-pulse rounded-md bg-accent", Class)" aria-hidden="true" @attributes="AdditionalAttributes"></div>
 
 @code {
-    [Parameter] public string Variant { get; set; } = "default";
-    [Parameter] public string Size { get; set; } = "default";
     [Parameter] public string? Class { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 }

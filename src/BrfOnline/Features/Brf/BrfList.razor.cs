@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using BrfOnline.Models;
 using BrfModel = BrfOnline.Models.Brf;
@@ -7,6 +6,8 @@ namespace BrfOnline.Features.Brf;
 
 public partial class BrfList
 {
+    private static readonly BrfStatus[] StatusValues = Enum.GetValues<BrfStatus>();
+
     private readonly BrfListQuery _query = new() { PageSize = 10 };
     private LookupData _lookups = new();
     private PagedResult<BrfModel>? _result;
@@ -14,6 +15,7 @@ public partial class BrfList
     private bool _loading = true;
     private string? _error;
     private string _currentUserName = string.Empty;
+    private CancellationTokenSource? _searchDebounce;
 
     private BrfModel? _deleteTarget;
     private bool _deleteDialogOpen;
@@ -26,12 +28,19 @@ public partial class BrfList
     {
         AuthStateProvider.AuthenticationStateChanged += OnAuthChanged;
         await UpdateCurrentUserAsync();
-        var lookupRes = await ApiClient.GetLookupsAsync();
+
+        var lookupsTask = ApiClient.GetLookupsAsync();
+        var listTask = ApiClient.GetBrfsAsync(_query);
+        await Task.WhenAll(lookupsTask, listTask);
+
+        var lookupRes = lookupsTask.Result;
         if (lookupRes.IsSuccess && lookupRes.Data is not null)
         {
             _lookups = lookupRes.Data;
         }
-        await LoadAsync();
+
+        ApplyListResult(listTask.Result);
+        _loading = false;
     }
 
     private async Task UpdateCurrentUserAsync()
@@ -44,34 +53,64 @@ public partial class BrfList
     {
         await UpdateCurrentUserAsync();
         _query.Page = 1;
-        await InvokeAsync(LoadAsync);
+        await InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
     }
 
     private async Task LoadAsync()
     {
         _loading = true;
         _error = null;
-        StateHasChanged();
 
         var res = await ApiClient.GetBrfsAsync(_query);
+        ApplyListResult(res);
+        _loading = false;
+    }
+
+    private void ApplyListResult(ApiResult<PagedResult<BrfModel>> res)
+    {
         if (res.IsSuccess)
         {
             _result = res.Data;
+            _error = null;
         }
         else
         {
             _error = res.ErrorMessage ?? "Terjadi kesalahan saat memuat daftar BRF.";
         }
-
-        _loading = false;
-        StateHasChanged();
     }
 
-    private Task OnSearchChanged(string? val)
+    private void OnSearchChanged(string? val)
     {
         _query.Search = val;
         _query.Page = 1;
-        return LoadAsync();
+
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
+        var cts = new CancellationTokenSource();
+        _searchDebounce = cts;
+        _ = DebouncedSearchAsync(cts);
+    }
+
+    private async Task DebouncedSearchAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(250, cts.Token);
+            var res = await ApiClient.GetBrfsAsync(_query, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            await InvokeAsync(() =>
+            {
+                ApplyListResult(res);
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private Task OnStatusChanged(string? val)
@@ -151,8 +190,7 @@ public partial class BrfList
     public void Dispose()
     {
         AuthStateProvider.AuthenticationStateChanged -= OnAuthChanged;
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
     }
 }
-
-
-
