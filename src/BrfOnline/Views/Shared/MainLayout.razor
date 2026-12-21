@@ -96,26 +96,28 @@
                     }
                 </Button>
 
-                <Breadcrumb Class="hidden sm:flex">
-                    @for (var i = 0; i < _breadcrumbs.Count; i++)
-                    {
-                        var crumb = _breadcrumbs[i];
-                        var isLast = i == _breadcrumbs.Count - 1;
-                        <BreadcrumbItem @key="i">
-                            @if (!isLast && !string.IsNullOrEmpty(crumb.Href))
-                            {
-                                <BreadcrumbLink Href="@crumb.Href">@crumb.Label</BreadcrumbLink>
-                            }
-                            else
-                            {
-                                <BreadcrumbPage>@crumb.Label</BreadcrumbPage>
-                            }
-                        </BreadcrumbItem>
-                        @if (!isLast)
+                <Breadcrumb UseList="true" Class="hidden sm:flex">
+                    <BreadcrumbList>
+                        @for (var i = 0; i < _breadcrumbs.Count; i++)
                         {
-                            <BreadcrumbSeparator />
+                            var crumb = _breadcrumbs[i];
+                            var isLast = i == _breadcrumbs.Count - 1;
+                            <BreadcrumbItem @key="i" IsLast="@isLast">
+                                @if (!isLast && !string.IsNullOrEmpty(crumb.Href))
+                                {
+                                    <BreadcrumbLink Href="@crumb.Href">@crumb.Label</BreadcrumbLink>
+                                }
+                                else
+                                {
+                                    <BreadcrumbPage>@crumb.Label</BreadcrumbPage>
+                                }
+                            </BreadcrumbItem>
+                            @if (!isLast)
+                            {
+                                <BreadcrumbSeparator />
+                            }
                         }
-                    }
+                    </BreadcrumbList>
                 </Breadcrumb>
             </div>
 
@@ -129,40 +131,50 @@
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5v14" /></svg>
                     </Button>
                 </AuthorizeView>
-                <div class="hidden text-right sm:block">
-                    <p class="max-w-40 truncate text-xs font-medium">@AuthProvider.CurrentUser.Name</p>
-                    <p class="text-[11px] text-muted-foreground">@AuthProvider.CurrentUser.Role</p>
-                </div>
-                <Dropdown>
-                    <DropdownTrigger>
-                        <Avatar Size="AvatarSize.Sm"
-                                Fallback="@AuthProvider.CurrentUser.Initials"
-                                Class="cursor-pointer [&>span]:bg-primary [&>span]:text-xs [&>span]:font-semibold [&>span]:text-primary-foreground"
-                                aria-label="Menu profil pengguna" />
+                <Dropdown Class="flex items-center">
+                    <DropdownTrigger Class="cursor-pointer rounded-full sm:rounded-lg sm:px-2 sm:py-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                     aria-label="Menu profil pengguna">
+                        <div class="flex items-center gap-2.5">
+                            <div class="hidden text-right leading-tight sm:block">
+                                <p class="max-w-40 truncate text-xs font-semibold text-foreground">@AuthProvider.CurrentUser.Name</p>
+                                <p class="text-[11px] text-muted-foreground">@AuthProvider.CurrentUser.Role</p>
+                            </div>
+                            <Avatar Size="AvatarSize.Sm"
+                                    Fallback="@AuthProvider.CurrentUser.Initials"
+                                    Class="ring-2 ring-primary/15 [&>span]:bg-primary [&>span]:text-xs [&>span]:font-semibold [&>span]:text-primary-foreground" />
+                            <svg class="hidden h-3.5 w-3.5 text-muted-foreground sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
+                        </div>
                     </DropdownTrigger>
-                    <DropdownContent Class="w-64">
-                        <div class="px-2 py-1.5 text-xs">
-                            <p class="font-semibold text-foreground">@AuthProvider.CurrentUser.Name</p>
-                            <p class="text-muted-foreground">@AuthProvider.CurrentUser.Role • @AuthProvider.CurrentUser.DepartmentName</p>
+                    <DropdownContent Class="w-64 p-1.5">
+                        <div class="flex items-center gap-2.5 px-2 py-2">
+                            <Avatar Size="AvatarSize.Sm"
+                                    Fallback="@AuthProvider.CurrentUser.Initials"
+                                    Class="[&>span]:bg-primary [&>span]:text-xs [&>span]:font-semibold [&>span]:text-primary-foreground" />
+                            <div class="min-w-0 flex-1 text-xs leading-snug">
+                                <p class="truncate font-semibold text-foreground">@AuthProvider.CurrentUser.Name</p>
+                                <p class="truncate text-[11px] text-muted-foreground">@AuthProvider.CurrentUser.Role • @AuthProvider.CurrentUser.DepartmentId</p>
+                            </div>
                         </div>
                         <Separator Class="my-1" />
-                        <div class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Ganti Pengguna / Peran</div>
-                        @foreach (var user in MockUsers.All)
-                        {
-                            var isActive = user.Id == AuthProvider.CurrentUser.Id;
-                            <DropdownItem @key="user.Id"
-                                          Class="@(isActive ? "bg-accent font-semibold justify-between text-xs" : "justify-between text-xs")"
-                                          OnClick="() => SwitchUserAsync(user)">
-                                <div class="min-w-0 pr-2 text-left">
-                                    <p class="truncate text-foreground">@user.Name</p>
-                                    <p class="truncate text-[11px] text-muted-foreground">@user.Role • @user.DepartmentId</p>
-                                </div>
-                                @if (isActive)
-                                {
-                                    <svg class="h-3.5 w-3.5 shrink-0 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5" /></svg>
-                                }
-                            </DropdownItem>
-                        }
+                        <div class="px-2 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Ganti Pengguna / Peran</div>
+                        <div class="mt-0.5 space-y-0.5">
+                            @foreach (var user in MockUsers.All)
+                            {
+                                var isActive = user.Id == AuthProvider.CurrentUser.Id;
+                                <DropdownItem @key="user.Id"
+                                              Class="@(isActive ? "justify-between bg-accent/80 font-medium text-xs" : "justify-between text-xs")"
+                                              OnClick="() => SwitchUserAsync(user)">
+                                    <div class="min-w-0 pr-2">
+                                        <p class="truncate text-foreground">@user.Name</p>
+                                        <p class="truncate text-[11px] text-muted-foreground">@user.Role • @user.DepartmentId</p>
+                                    </div>
+                                    @if (isActive)
+                                    {
+                                        <svg class="h-4 w-4 shrink-0 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5" /></svg>
+                                    }
+                                </DropdownItem>
+                            }
+                        </div>
                     </DropdownContent>
                 </Dropdown>
             </div>

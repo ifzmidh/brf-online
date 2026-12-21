@@ -1,12 +1,18 @@
 @namespace BrfOnline.Components.UI
 
-<div @onclick="Toggle" @attributes="AdditionalAttributes" role="button" tabindex="0" @onkeydown="HandleKeyDown">
+<div class="@Shell.Cn("inline-flex items-center", Class)"
+     @onclick="Toggle"
+     @attributes="AdditionalAttributes"
+     role="button"
+     tabindex="0"
+     @onkeydown="HandleKeyDown">
     @ChildContent
 </div>
 
 @code {
     [CascadingParameter] public Dropdown? Parent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
     [Parameter(CaptureUnmatchedValues = true)]
     public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
