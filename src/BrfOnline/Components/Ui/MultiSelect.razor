@@ -1,0 +1,108 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div class="@Cn("relative w-full", Class)" @attributes="AdditionalAttributes">
+    <button type="button"
+            disabled="@Disabled"
+            aria-expanded="@(_open ? "true" : "false")"
+            aria-haspopup="listbox"
+            class="@Cn("flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50")"
+            @onclick="Toggle">
+        <div class="flex flex-1 flex-wrap items-center gap-1.5 text-left">
+            @if (SelectedValues.Count == 0)
+            {
+                <span class="text-muted-foreground">@Placeholder</span>
+            }
+            else
+            {
+                @foreach (var val in SelectedValues)
+                {
+                    var label = Options.FirstOrDefault(o => o.Value == val)?.Label ?? val;
+                    <Badge Variant="secondary" Size="sm" Class="gap-1">
+                        <span>@label</span>
+                        @if (!Disabled)
+                        {
+                            <span role="button"
+                                  tabindex="-1"
+                                  aria-label="Hapus @label"
+                                  class="ml-0.5 rounded-full hover:text-destructive"
+                                  @onclick:stopPropagation="true"
+                                  @onclick="() => ToggleItem(val)">
+                                <Icon Name="x" Class="h-3 w-3" />
+                            </span>
+                        }
+                    </Badge>
+                }
+            }
+        </div>
+        <Icon Name="chevrons-up-down" Class="h-4 w-4 shrink-0 text-muted-foreground" />
+    </button>
+
+    @if (_open)
+    {
+        <div class="fixed inset-0 z-40" @onclick="Close"></div>
+        <div role="listbox"
+             aria-multiselectable="true"
+             class="absolute left-0 z-50 mt-1.5 max-h-64 w-full overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+            @if (Options.Count == 0)
+            {
+                <div class="px-3 py-2 text-xs text-muted-foreground">Tidak ada opsi.</div>
+            }
+            else
+            {
+                @foreach (var opt in Options)
+                {
+                    var isChecked = SelectedValues.Contains(opt.Value);
+                    <button type="button"
+                            role="option"
+                            aria-selected="@(isChecked ? "true" : "false")"
+                            class="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                            @onclick="() => ToggleItem(opt.Value)">
+                        <span class="@Cn("flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border", isChecked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background")">
+                            @if (isChecked)
+                            {
+                                <Icon Name="check" Class="h-3 w-3 stroke-[3]" />
+                            }
+                        </span>
+                        <span class="flex-1 truncate">@opt.Label</span>
+                    </button>
+                }
+            }
+        </div>
+    }
+    @ChildContent
+</div>
+
+@code {
+    public sealed record OptionItem(string Value, string Label);
+
+    [Parameter] public IReadOnlyList<OptionItem> Options { get; set; } = [];
+    [Parameter] public List<string> SelectedValues { get; set; } = [];
+    [Parameter] public EventCallback<List<string>> SelectedValuesChanged { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "Pilih satu atau lebih...";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool _open;
+
+    private void Toggle()
+    {
+        if (!Disabled) _open = !_open;
+    }
+
+    private void Close() => _open = false;
+
+    private async Task ToggleItem(string value)
+    {
+        if (Disabled) return;
+        var next = new List<string>(SelectedValues);
+        if (!next.Remove(value))
+        {
+            next.Add(value);
+        }
+        await SelectedValuesChanged.InvokeAsync(next);
+    }
+}

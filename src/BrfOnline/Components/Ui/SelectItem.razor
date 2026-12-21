@@ -1,0 +1,9 @@
+@implements IDisposable
+@code {
+    [CascadingParameter] public Select? Parent { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Label { get; set; }
+    private readonly Guid _id = Guid.NewGuid();
+    protected override void OnParametersSet() => Parent?.Register(_id, Value, Label);
+    public void Dispose() => Parent?.Unregister(_id);
+}

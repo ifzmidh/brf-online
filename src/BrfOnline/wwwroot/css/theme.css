@@ -1,0 +1,79 @@
+/*
+ * PLACEHOLDER BRAND TOKENS (Pertamina Palette + shadcn/ui structure)
+ * Semua token warna berada di file ini agar mudah diganti apabila ada brand guideline resmi.
+ */
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 3.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 3.9%;
+
+  /* Biru Pertamina #0072C6 */
+  --primary: 205 100% 39%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 240 5.9% 10%;
+
+  /* Merah Pertamina #E31B23 */
+  --destructive: 358 79% 50%;
+  --destructive-foreground: 0 0% 100%;
+
+  /* Hijau Pertamina (diperhalus untuk keterbacaan badge/status) */
+  --success: 78 52% 45%;
+  --success-foreground: 0 0% 100%;
+
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  --ring: 205 100% 39%;
+  --radius: 0.5rem;
+
+  /* Sidebar: biru sangat gelap turunan dari biru brand */
+  --sidebar: 205 100% 14%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-active: 205 100% 39%;
+  --sidebar-active-foreground: 0 0% 100%;
+  --sidebar-border: 205 70% 22%;
+}
+
+.dark {
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  --card: 240 10% 6%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 10% 6%;
+  --popover-foreground: 0 0% 98%;
+
+  --primary: 205 100% 45%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 3.7% 15.9%;
+  --muted-foreground: 240 5% 64.9%;
+  --accent: 240 3.7% 15.9%;
+  --accent-foreground: 0 0% 98%;
+
+  --destructive: 358 75% 55%;
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 78 48% 40%;
+  --success-foreground: 0 0% 100%;
+
+  --border: 240 3.7% 15.9%;
+  --input: 240 3.7% 15.9%;
+  --ring: 205 100% 45%;
+
+  --sidebar: 240 10% 6%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-active: 205 100% 45%;
+  --sidebar-active-foreground: 0 0% 100%;
+  --sidebar-border: 240 3.7% 15.9%;
+}

@@ -1,0 +1,56 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+@if (Open)
+{
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" @onkeydown="HandleKeyDown">
+        <div class="fixed inset-0 bg-background/80 backdrop-blur-xs" aria-hidden="true"></div>
+
+        <div role="alertdialog"
+             aria-modal="true"
+             aria-labelledby="@_titleId"
+             aria-describedby="@_descId"
+             tabindex="-1"
+             class="@Cn("relative z-50 w-full max-w-md rounded-lg border bg-card p-6 text-card-foreground shadow-lg focus:outline-none", Class)"
+             @attributes="AdditionalAttributes">
+            <div class="space-y-2">
+                <h2 id="@_titleId" class="text-lg font-semibold">@Title</h2>
+                @if (!string.IsNullOrWhiteSpace(Description))
+                {
+                    <p id="@_descId" class="text-sm text-muted-foreground">@Description</p>
+                }
+                @ChildContent
+            </div>
+            <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button Variant="outline" Disabled="@Loading" OnClick="Cancel">@CancelText</Button>
+                <Button Variant="@ConfirmVariant" Loading="@Loading" OnClick="Confirm">@ConfirmText</Button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private readonly string _titleId = $"alert-title-{Guid.NewGuid():N}";
+    private readonly string _descId = $"alert-desc-{Guid.NewGuid():N}";
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "Konfirmasi";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string ConfirmText { get; set; } = "Lanjutkan";
+    [Parameter] public string CancelText { get; set; } = "Batal";
+    [Parameter] public string ConfirmVariant { get; set; } = "default";
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private Task Cancel() => OpenChanged.InvokeAsync(false);
+
+    private Task Confirm() => OnConfirm.InvokeAsync();
+
+    private Task HandleKeyDown(KeyboardEventArgs e)
+        => e.Key == "Escape" && !Loading ? Cancel() : Task.CompletedTask;
+}

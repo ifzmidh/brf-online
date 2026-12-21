@@ -1,0 +1,58 @@
+@implements IDisposable
+@inject ToastService ToastService
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div aria-live="polite"
+     aria-label="Notifikasi"
+     class="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2 p-2">
+    @foreach (var toast in ToastService.Toasts)
+    {
+        <div role="status"
+             class="@Cn("pointer-events-auto flex items-start gap-3 rounded-lg border p-4 shadow-lg transition-all", GetVariantClass(toast.Variant))">
+            <Icon Name="@GetIconName(toast.Variant)" Class="mt-0.5 h-4 w-4 shrink-0" />
+            <div class="flex-1 space-y-0.5 text-sm">
+                <p class="font-semibold leading-snug">@toast.Title</p>
+                @if (!string.IsNullOrWhiteSpace(toast.Description))
+                {
+                    <p class="text-xs opacity-90">@toast.Description</p>
+                }
+            </div>
+            <button type="button"
+                    aria-label="Tutup notifikasi"
+                    class="rounded-sm p-0.5 opacity-70 hover:opacity-100"
+                    @onclick="() => ToastService.Dismiss(toast.Id)">
+                <Icon Name="x" Size="xs" />
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        ToastService.OnChange += HandleToastChange;
+    }
+
+    private void HandleToastChange() => InvokeAsync(StateHasChanged);
+
+    private static string GetVariantClass(ToastVariant variant) => variant switch
+    {
+        ToastVariant.Success => "border-success/60 bg-card text-card-foreground",
+        ToastVariant.Destructive => "border-destructive bg-destructive text-destructive-foreground",
+        ToastVariant.Warning => "border-primary/40 bg-card text-card-foreground",
+        _ => "border-border bg-card text-card-foreground"
+    };
+
+    private static string GetIconName(ToastVariant variant) => variant switch
+    {
+        ToastVariant.Success => "check-circle",
+        ToastVariant.Destructive => "alert-circle",
+        ToastVariant.Warning => "alert-triangle",
+        _ => "info"
+    };
+
+    public void Dispose()
+    {
+        ToastService.OnChange -= HandleToastChange;
+    }
+}

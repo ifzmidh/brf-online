@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BRF Online Input &amp; Export</title>
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link href="BrfOnline.styles.css" rel="stylesheet" />
+    <script type="importmap"></script>
+    <script>
+        (function () {
+            document.documentElement.classList.remove('dark');
+            try { localStorage.setItem('brf-theme', 'light'); } catch (e) { }
+        })();
+    </script>
+</head>
+
+<body class="min-h-screen bg-background text-foreground">
+    <div id="app">
+        <div class="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-foreground">
+            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+            <p class="text-sm text-muted-foreground">Memuat aplikasi BRF Online...</p>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" class="fixed bottom-4 right-4 z-50 hidden rounded-lg border border-destructive bg-card p-4 text-sm text-card-foreground shadow-lg">
+        Terjadi kesalahan yang tidak terduga.
+        <a href="." class="ml-2 font-medium text-primary underline">Muat ulang</a>
+        <button type="button" class="ml-3 text-muted-foreground hover:text-foreground" onclick="document.getElementById('blazor-error-ui').style.display='none'">✕</button>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+
+</html>

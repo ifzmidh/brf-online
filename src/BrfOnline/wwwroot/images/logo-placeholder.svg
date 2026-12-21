@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="Logo Placeholder BRF Online">
+  <rect width="40" height="40" rx="8" fill="#0072C6" />
+  <path d="M12 11h10l6 6v12a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2Z" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="1.75" stroke-linejoin="round" />
+  <path d="M22 11v6h6" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M14 21h12M14 25h8" stroke="#B7D731" stroke-width="2" stroke-linecap="round" />
+</svg>

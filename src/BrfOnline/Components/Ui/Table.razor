@@ -1,0 +1,26 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div class="@Cn("relative w-full overflow-auto rounded-lg border", MaxHeightClass, Class)" @attributes="AdditionalAttributes">
+    <table class="w-full caption-bottom text-sm">
+        @if (Header is not null)
+        {
+            <thead class="@Cn("[&_tr]:border-b bg-muted/50", StickyHeader ? "sticky top-0 z-10 bg-card shadow-2xs" : null)">
+                @Header
+            </thead>
+        }
+        <tbody class="[&_tr:last-child]:border-0 [&_tr]:border-b [&_tr]:transition-colors [&_tr:hover]:bg-muted/50">
+            @ChildContent
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Header { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool StickyHeader { get; set; }
+    [Parameter] public string? MaxHeightClass { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

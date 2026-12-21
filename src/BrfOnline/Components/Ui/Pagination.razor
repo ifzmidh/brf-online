@@ -1,0 +1,61 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<nav aria-label="Navigasi halaman" class="@Cn("flex flex-wrap items-center justify-between gap-3 text-sm", Class)" @attributes="AdditionalAttributes">
+    <p class="text-xs text-muted-foreground">
+        Halaman <span class="font-medium text-foreground">@CurrentPage</span> dari <span class="font-medium text-foreground">@TotalPages</span>
+        @if (TotalItems.HasValue)
+        {
+            <span> (@TotalItems total data)</span>
+        }
+    </p>
+    <div class="flex items-center gap-1">
+        <Button Variant="outline" Size="sm" Disabled="@(CurrentPage <= 1)" OnClick="() => GoTo(CurrentPage - 1)">
+            <Icon Name="chevron-left" Size="sm" />
+            <span>Sebelumnya</span>
+        </Button>
+        @foreach (var p in VisiblePages)
+        {
+            <Button Variant="@(p == CurrentPage ? "default" : "outline")"
+                    Size="sm"
+                    Class="min-w-8 px-2"
+                    OnClick="() => GoTo(p)">
+                @p
+            </Button>
+        }
+        <Button Variant="outline" Size="sm" Disabled="@(CurrentPage >= TotalPages)" OnClick="() => GoTo(CurrentPage + 1)">
+            <span>Berikutnya</span>
+            <Icon Name="chevron-right" Size="sm" />
+        </Button>
+    </div>
+</nav>
+
+@code {
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    [Parameter] public int TotalPages { get; set; } = 1;
+    [Parameter] public int? TotalItems { get; set; }
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private IEnumerable<int> VisiblePages
+    {
+        get
+        {
+            var total = Math.Max(1, TotalPages);
+            var start = Math.Max(1, CurrentPage - 2);
+            var end = Math.Min(total, start + 4);
+            start = Math.Max(1, end - 4);
+            return Enumerable.Range(start, end - start + 1);
+        }
+    }
+
+    private Task GoTo(int page)
+    {
+        var clamped = Math.Clamp(page, 1, Math.Max(1, TotalPages));
+        if (clamped == CurrentPage) return Task.CompletedTask;
+        return PageChanged.InvokeAsync(clamped);
+    }
+}

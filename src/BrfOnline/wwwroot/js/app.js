@@ -1,0 +1,25 @@
+// JS interop minimal untuk PDF dan pemicu download.
+window.brfInterop = {
+  createPdfObjectUrl: function (bytes) {
+    const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
+    return URL.createObjectURL(blob);
+  },
+
+  revokeObjectUrl: function (url) {
+    if (url) {
+      URL.revokeObjectURL(url);
+    }
+  },
+
+  downloadFromBytes: function (fileName, contentType, bytes) {
+    const blob = new Blob([new Uint8Array(bytes)], { type: contentType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+};

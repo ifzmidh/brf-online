@@ -1,0 +1,61 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div class="@Cn("relative w-full", Class)" @attributes="AdditionalAttributes" @onkeydown="HandleKeyDown">
+    <button id="@Id" type="button" disabled="@Disabled" aria-expanded="@(_open ? "true" : "false")" aria-haspopup="listbox"
+            class="@Cn("flex w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", SizeClass)"
+            @onclick="Toggle">
+        <span class="truncate text-left @(string.IsNullOrEmpty(SelectedLabel) ? "text-muted-foreground" : "")">@(SelectedLabel ?? Placeholder)</span>
+        <Icon Name="chevron-down" Class="h-4 w-4 shrink-0 text-muted-foreground" />
+    </button>
+    @if (_open)
+    {
+        <div class="fixed inset-0 z-40" @onclick="Close"></div>
+        <div role="listbox" class="absolute left-0 z-50 mt-1.5 max-h-64 w-full overflow-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md">
+            @foreach (var option in _options.Values)
+            {
+                var selected = option.Value == Value;
+                <button type="button" role="option" aria-selected="@(selected ? "true" : "false")"
+                        class="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                        @onclick="() => SelectValue(option.Value)">
+                    <span class="flex h-4 w-4 shrink-0 items-center justify-center">
+                        @if (selected) { <Icon Name="check" Class="h-4 w-4" /> }
+                    </span>
+                    <span class="flex-1 truncate">@option.Label</span>
+                </button>
+            }
+        </div>
+    }
+    <CascadingValue Value="this">@ChildContent</CascadingValue>
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    public sealed record Option(string Value, string Label);
+    private readonly Dictionary<Guid, Option> _options = [];
+    private bool _open;
+    private string? SelectedLabel => _options.Values.FirstOrDefault(x => x.Value == Value)?.Label;
+    private string SizeClass => Size switch { "sm" => "h-8 text-xs", "lg" => "h-11 text-base", _ => "min-h-9" };
+
+    internal void Register(Guid id, string? value, string? label)
+    {
+        var option = new Option(value ?? "", label ?? value ?? "");
+        if (_options.TryGetValue(id, out var current) && current == option) return;
+        _options[id] = option;
+        _ = InvokeAsync(StateHasChanged);
+    }
+    internal void Unregister(Guid id) { _options.Remove(id); _ = InvokeAsync(StateHasChanged); }
+    private void Toggle() { if (!Disabled) _open = !_open; }
+    private void Close() => _open = false;
+    private async Task SelectValue(string value) { _open = false; await ValueChanged.InvokeAsync(value); }
+    private void HandleKeyDown(KeyboardEventArgs e) { if (e.Key == "Escape") Close(); }
+}

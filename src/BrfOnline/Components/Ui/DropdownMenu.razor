@@ -1,0 +1,32 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div class="@Cn("relative inline-block text-left", Class)" @attributes="AdditionalAttributes">
+    <div @onclick="Toggle" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")">
+        @Trigger
+    </div>
+
+    @if (_open)
+    {
+        <div class="fixed inset-0 z-40" @onclick="Close"></div>
+        <div role="menu"
+             class="@Cn("absolute z-50 mt-2 min-w-48 rounded-md border bg-popover p-1 text-popover-foreground shadow-md", Align == "left" ? "left-0" : "right-0")"
+             @onclick="Close">
+            @ChildContent
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Trigger { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Align { get; set; } = "right";
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool _open;
+
+    private void Toggle() => _open = !_open;
+    private void Close() => _open = false;
+}

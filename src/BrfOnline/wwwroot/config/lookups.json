@@ -1,0 +1,91 @@
+{
+  "_comment": "PLACEHOLDER CONFIG - Opsi dropdown, pertanyaan Ya/Tidak, proses bisnis RASCI, scope sistem, dan kategori kesimpulan.",
+  "requestTypes": [
+    "New Application",
+    "Enhancement",
+    "Integration",
+    "Report/Dashboard",
+    "Infrastructure",
+    "Lainnya"
+  ],
+  "departments": [
+    { "id": "IT-OPS", "name": "IT & Digital Operations (PLACEHOLDER)" },
+    { "id": "EXPL", "name": "Eksplorasi & Pengembangan (PLACEHOLDER)" },
+    { "id": "PROD", "name": "Operasi Produksi (PLACEHOLDER)" },
+    { "id": "HSSE", "name": "HSSE & Keberlanjutan (PLACEHOLDER)" },
+    { "id": "FIN", "name": "Keuangan & Supply Chain (PLACEHOLDER)" },
+    { "id": "BSOL", "name": "Business Solution (PLACEHOLDER)" }
+  ],
+  "facilitators": [
+    { "id": "it-br-shu", "name": "IT Business Relation SHU" },
+    { "id": "pdsi", "name": "PDSI" }
+  ],
+  "ownerLevels": [
+    "Manager",
+    "Senior Manager",
+    "VP",
+    "SVP",
+    "Director"
+  ],
+  "businessProcesses": [
+    { "id": "RASCI-01", "name": "01. Eksplorasi & Manajemen Cadangan (PLACEHOLDER RASCI)" },
+    { "id": "RASCI-02", "name": "02. Pengembangan Lapangan & Proyek (PLACEHOLDER RASCI)" },
+    { "id": "RASCI-03", "name": "03. Operasi Produksi & Pemeliharaan (PLACEHOLDER RASCI)" },
+    { "id": "RASCI-04", "name": "04. Pengeboran & Intervensi Sumur (PLACEHOLDER RASCI)" },
+    { "id": "RASCI-05", "name": "05. HSSE & Manajemen Risiko (PLACEHOLDER RASCI)" },
+    { "id": "RASCI-06", "name": "06. Pengadaan, Logistik & Kontrak (PLACEHOLDER RASCI)" },
+    { "id": "RASCI-07", "name": "07. Keuangan, Anggaran & Pelaporan (PLACEHOLDER RASCI)" }
+  ],
+  "systemScopes": [
+    "Holding / Korporat",
+    "Subholding Upstream",
+    "Regional / Zona",
+    "Fungsi / Departemen Tunggal"
+  ],
+  "usageFrequencies": [
+    "Daily",
+    "Weekly",
+    "Monthly",
+    "Yearly"
+  ],
+  "userCountRanges": [
+    "<10",
+    "10-50",
+    "51-100",
+    "101-500",
+    "501-1.000",
+    ">1.000"
+  ],
+  "supportingDataQuestions": [
+    { "key": "sd_sop", "label": "Apakah sudah tersedia SOP / Tata Kerja Organisasi (TKO) terkait? (PLACEHOLDER)" },
+    { "key": "sd_data_source", "label": "Apakah sumber data dan pemilik data sudah teridentifikasi? (PLACEHOLDER)" },
+    { "key": "sd_mockup", "label": "Apakah sudah ada dokumen pendukung / mockup / alur proses awal? (PLACEHOLDER)" }
+  ],
+  "businessAnalysisQuestions": [
+    { "key": "ba_existing_app", "label": "Apakah saat ini sudah ada aplikasi eksisting yang sejenis? (PLACEHOLDER)" },
+    { "key": "ba_regulatory", "label": "Apakah kebutuhan ini terkait kepatuhan regulasi / audit? (PLACEHOLDER)" },
+    { "key": "ba_kpi", "label": "Apakah dampak bisnis dapat diukur dengan KPI kuantitatif? (PLACEHOLDER)" }
+  ],
+  "crossFunctionQuestions": [
+    { "key": "cf_integration", "label": "Apakah solusi perlu terintegrasi dengan sistem/aplikasi fungsi lain? (PLACEHOLDER)" },
+    { "key": "cf_shared_data", "label": "Apakah data yang dihasilkan akan digunakan oleh fungsi lain? (PLACEHOLDER)" },
+    { "key": "cf_change_mgmt", "label": "Apakah diperlukan sosialisasi / manajemen perubahan lintas fungsi? (PLACEHOLDER)" }
+  ],
+  "conclusionCategories": [
+    "New Application",
+    "Enhancement",
+    "Integration",
+    "Standardisasi / Konfigurasi Eksisting",
+    "Ditunda / Perlu Kajian Lanjutan"
+  ],
+  "hrisEmployees": [
+    { "id": "emp-1", "nip": "1980041201", "name": "Teguh Prasetyo", "positionTitle": "Senior Manager Production Operations", "level": "Senior Manager", "email": "teguh.prasetyo@pertamina-placeholder.com", "phone": "08111000101", "departmentId": "PROD" },
+    { "id": "emp-2", "nip": "1978092302", "name": "Rahmat Hidayat", "positionTitle": "VP HSSE & Sustainability", "level": "VP", "email": "rahmat.hidayat@pertamina-placeholder.com", "phone": "08111000102", "departmentId": "HSSE" },
+    { "id": "emp-3", "nip": "1983011503", "name": "Arif Kurniawan", "positionTitle": "Manager Exploration & Development", "level": "Manager", "email": "arif.kurniawan@pertamina-placeholder.com", "phone": "08111000103", "departmentId": "EXPL" },
+    { "id": "emp-4", "nip": "1975061004", "name": "Dian Anggraini", "positionTitle": "SVP Digital & IT Operations", "level": "SVP", "email": "dian.anggraini@pertamina-placeholder.com", "phone": "08111000104", "departmentId": "IT-OPS" },
+    { "id": "emp-5", "nip": "1990021405", "name": "Andi Wijaya", "positionTitle": "Analyst Production Operations", "level": "Officer", "email": "andi.wijaya@pertamina-placeholder.com", "phone": "081234567890", "departmentId": "PROD" },
+    { "id": "emp-6", "nip": "1991071906", "name": "Siti Rahmawati", "positionTitle": "Sr. Officer HSSE Compliance", "level": "Sr. Officer", "email": "siti.rahmawati@pertamina-placeholder.com", "phone": "081298765432", "departmentId": "HSSE" },
+    { "id": "emp-7", "nip": "1989110307", "name": "Bambang Nugroho", "positionTitle": "Lead Drilling Engineer", "level": "Officer", "email": "bambang.nugroho@pertamina-placeholder.com", "phone": "081345678901", "departmentId": "EXPL" },
+    { "id": "emp-8", "nip": "1988052208", "name": "Rina Kusuma", "positionTitle": "Lead Business Relation SHU", "level": "Manager", "email": "rina.kusuma@pertamina-placeholder.com", "phone": "081223344556", "departmentId": "BSOL" }
+  ]
+}

@@ -1,0 +1,32 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div class="@Cn("space-y-1.5", Class)" @attributes="AdditionalAttributes">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <Label For="@For" Required="@Required">@Label</Label>
+    }
+    <div>
+        @ChildContent
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Description) && string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="text-xs text-muted-foreground">@Description</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <p class="text-xs font-medium text-destructive" role="alert">@Error</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? For { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+}

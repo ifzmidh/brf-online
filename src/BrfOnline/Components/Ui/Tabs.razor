@@ -1,0 +1,64 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div class="@Cn("w-full", Class)" @attributes="AdditionalAttributes">
+    <div role="tablist" class="inline-flex h-10 items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground overflow-x-auto max-w-full">
+        @foreach (var tab in _tabs)
+        {
+            var isActive = tab.Value == ActiveTab;
+            <button type="button"
+                    role="tab"
+                    id="@($"tab-{tab.Value}")"
+                    aria-selected="@(isActive ? "true" : "false")"
+                    aria-controls="@($"panel-{tab.Value}")"
+                    disabled="@tab.Disabled"
+                    class="@Cn("inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", isActive ? "bg-background text-primary shadow-xs" : "hover:text-foreground")"
+                    @onclick="() => SelectTab(tab.Value)">
+                @tab.Title
+            </button>
+        }
+    </div>
+    <CascadingValue Value="this" IsFixed="true">
+        <div class="mt-4">
+            @ChildContent
+        </div>
+    </CascadingValue>
+</div>
+
+@code {
+    private readonly List<TabItem> _tabs = [];
+
+    [Parameter] public string? ActiveTab { get; set; }
+    [Parameter] public EventCallback<string> ActiveTabChanged { get; set; }
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    internal void RegisterTab(TabItem item)
+    {
+        if (!_tabs.Contains(item))
+        {
+            _tabs.Add(item);
+            if (string.IsNullOrEmpty(ActiveTab))
+            {
+                ActiveTab = item.Value;
+            }
+            StateHasChanged();
+        }
+    }
+
+    internal void UnregisterTab(TabItem item)
+    {
+        if (_tabs.Remove(item))
+        {
+            StateHasChanged();
+        }
+    }
+
+    private Task SelectTab(string value)
+    {
+        ActiveTab = value;
+        return ActiveTabChanged.InvokeAsync(value);
+    }
+}

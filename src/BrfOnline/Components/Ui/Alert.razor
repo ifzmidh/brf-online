@@ -1,0 +1,32 @@
+@using static BrfOnline.Components.Ui.UiHelpers
+
+<div role="alert" class="@Cn(BaseClass, VariantClass, Class)" @attributes="AdditionalAttributes">
+    <div class="flex items-start gap-3">
+        @if (!string.IsNullOrEmpty(IconName))
+        {
+            <Icon Name="@IconName" Class="mt-0.5 h-4 w-4 shrink-0" />
+        }
+        <div class="flex-1 space-y-1">
+            @ChildContent
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? IconName { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private const string BaseClass = "relative w-full rounded-lg border p-4 text-sm";
+
+    private string VariantClass => Variant switch
+    {
+        "destructive" => "border-destructive/50 bg-destructive/10 text-destructive",
+        "success" => "border-success/60 bg-success/20 text-foreground",
+        "info" => "border-primary/40 bg-primary/10 text-foreground",
+        _ => "bg-background text-foreground"
+    };
+}
