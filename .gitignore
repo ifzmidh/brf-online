@@ -3,7 +3,9 @@
 **/node_modules/
 **/TestResults/
 .vs/
+.vscode/
 .idea/
 *.user
 *.suo
+docker-compose.yml
 src/BrfOnline/wwwroot/app.css
