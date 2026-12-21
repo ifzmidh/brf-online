@@ -652,6 +652,13 @@
       "InstalledAt": "2026-12-21T04:24:46.1970728Z",
       "IsCustomized": false,
       "Hash": "4cc26b0cb28f9f988a7a224072b8307ac21d2642c81ab6cbd8056a384ec84c9c"
+    },
+    {
+      "Name": "theme-toggle",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-21T04:31:51.6772459Z",
+      "IsCustomized": false,
+      "Hash": "c156e80a7d49a00bb8b96a3f351e1568f2442e65ac45d8eda266be521dbce383"
     }
   ],
   "ProjectType": 3

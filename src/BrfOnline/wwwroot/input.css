@@ -42,6 +42,39 @@
   --radius: 0.5rem;
 }
 
+.dark {
+  color-scheme: dark;
+  --background: hsl(240 10% 3.9%);
+  --foreground: hsl(0 0% 98%);
+  --card: hsl(240 10% 6.5%);
+  --card-foreground: hsl(0 0% 98%);
+  --popover: hsl(240 10% 7.5%);
+  --popover-foreground: hsl(0 0% 98%);
+  --primary: hsl(205 100% 48%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(240 3.7% 15.9%);
+  --secondary-foreground: hsl(0 0% 98%);
+  --muted: hsl(240 3.7% 15.9%);
+  --muted-foreground: hsl(240 5% 64.9%);
+  --accent: hsl(240 3.7% 17.5%);
+  --accent-foreground: hsl(0 0% 98%);
+  --destructive: hsl(358 75% 55%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --success: hsl(78 48% 42%);
+  --success-foreground: hsl(0 0% 100%);
+  --border: hsl(240 3.7% 18%);
+  --input: hsl(240 3.7% 20%);
+  --ring: hsl(205 100% 48%);
+  --sidebar: hsl(205 55% 9%);
+  --sidebar-foreground: hsl(0 0% 98%);
+  --sidebar-primary: hsl(205 100% 48%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(205 50% 16%);
+  --sidebar-accent-foreground: hsl(0 0% 100%);
+  --sidebar-border: hsl(205 45% 16%);
+  --sidebar-ring: hsl(205 100% 48%);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
