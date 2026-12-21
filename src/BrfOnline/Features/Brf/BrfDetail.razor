@@ -1,0 +1,264 @@
+@page "/brf/{Id:guid}"
+@attribute [Authorize(Policy = "BrfReadAny")]
+@inject IBrfApiClient ApiClient
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ToastService ToastService
+<PageTitle>Detail BRF - BRF Online</PageTitle>
+<div class="space-y-6">
+    @if (_loading)
+    {
+        <Card>
+            <CardContent Class="space-y-4 pt-6">
+                <Skeleton Class="h-8 w-1/2" />
+                <Skeleton Class="h-40 w-full" />
+            </CardContent>
+        </Card>
+    }
+    else if (!string.IsNullOrWhiteSpace(_error) || _brf is null)
+    {
+        <Alert Variant="destructive" IconName="alert-circle">
+            <AlertTitle>Gagal memuat dokumen</AlertTitle>
+            <AlertDescription>
+                <p>@(_error ?? "Dokumen tidak ditemukan.")</p>
+                <Button Variant="outline" Size="sm" Class="mt-3" OnClick="@(() => Nav.NavigateTo("/brf"))">Kembali ke Daftar</Button>
+            </AlertDescription>
+        </Alert>
+    }
+    else
+    {
+        var isOwner = string.Equals(_brf.FilledBy, _currentUserName, StringComparison.OrdinalIgnoreCase);
+        <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="space-y-1">
+                <button type="button" class="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" @onclick='() => Nav.NavigateTo("/brf")'>
+                    <Icon Name="chevron-left" Size="sm" />
+                    <span>Kembali ke Daftar</span>
+                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <BrfStatusBadge Status="_brf.Status" />
+                    <span class="font-mono text-xs text-muted-foreground">@(_brf.DocumentNumber ?? "Belum diterbitkan")</span>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">@_brf.Title</h1>
+                <p class="text-sm text-muted-foreground">
+                    @_brf.RequestType • Departemen @_brf.Department • Diisi oleh @_brf.FilledBy (@_brf.FillDate.ToString("dd MMM yyyy"))
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <AuthorizeView Policy="@Permissions.PdfExport">
+                    <Button Variant="outline" OnClick="() => _pdfOpen = true">
+                        <Icon Name="download" Size="sm" />
+                        <span>Export PDF</span>
+                    </Button>
+                </AuthorizeView>
+                @if (_brf.Status == BrfStatus.Draft && isOwner)
+                {
+                    <AuthorizeView Policy="@Permissions.BrfEditOwn">
+                        <Button Variant="secondary" OnClick="@(() => Nav.NavigateTo($"/brf/{_brf.Id}/edit"))">
+                            <Icon Name="edit" Size="sm" />
+                            <span>Edit Draft</span>
+                        </Button>
+                    </AuthorizeView>
+                    <AuthorizeView Policy="@Permissions.BrfFinalize">
+                        <Button OnClick="() => _finalizeDialogOpen = true">
+                            <Icon Name="send" Size="sm" />
+                            <span>Finalisasi</span>
+                        </Button>
+                    </AuthorizeView>
+                }
+            </div>
+        </div>
+        @if (_finalizeErrors.Count > 0)
+        {
+            <Alert Variant="destructive" IconName="alert-circle">
+                <AlertTitle>Dokumen belum memenuhi syarat finalisasi</AlertTitle>
+                <AlertDescription>
+                    <ul class="mt-2 list-disc space-y-1 pl-4 text-xs">
+                        @foreach (var msg in _finalizeErrors.Values.SelectMany(v => v).Take(6))
+                        {
+                            <li>@msg</li>
+                        }
+                    </ul>
+                    @if (_finalizeErrors.Count > 6)
+                    {
+                        <p class="mt-1 text-xs">...dan @(_finalizeErrors.Count - 6) field lainnya.</p>
+                    }
+                    <Button Variant="outline" Size="sm" Class="mt-3 bg-background text-foreground" OnClick="@(() => Nav.NavigateTo($"/brf/{_brf.Id}/edit"))">
+                        Lengkapi di Form Edit
+                    </Button>
+                </AlertDescription>
+            </Alert>
+        }
+        <Tabs @bind-ActiveTab="_activeTab">
+            <TabItem Value="isian" Title="Isian BRF">
+                <div class="space-y-4">
+                    <Card>
+                        <CardHeader><CardTitle Class="text-base font-semibold">Informasi Umum</CardTitle></CardHeader>
+                        <CardContent Class="grid gap-4 text-sm sm:grid-cols-2">
+                            <div><span class="text-xs text-muted-foreground">Jenis Kebutuhan</span><p class="font-medium">@Display(_brf.RequestType)</p></div>
+                            <div><span class="text-xs text-muted-foreground">Departemen</span><p class="font-medium">@Display(_brf.Department)</p></div>
+                            <div><span class="text-xs text-muted-foreground">Fasilitator</span><p class="font-medium">@Display(_brf.Facilitator)</p></div>
+                            <div><span class="text-xs text-muted-foreground">Tanggal Pengisian</span><p class="font-medium">@_brf.FillDate.ToString("dd MMMM yyyy")</p></div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader><CardTitle Class="text-base font-semibold">Deskripsi Singkat Kebutuhan</CardTitle></CardHeader>
+                        <CardContent Class="space-y-3 text-sm">
+                            <div><span class="text-xs text-muted-foreground">Latar Belakang (Business Need)</span><p class="mt-0.5 whitespace-pre-line">@Display(_brf.Description.BusinessNeed)</p></div>
+                            <div><span class="text-xs text-muted-foreground">Business Value</span><p class="mt-0.5 whitespace-pre-line">@Display(_brf.Description.BusinessValue)</p></div>
+                            <div><span class="text-xs text-muted-foreground">Pain Point &amp; Peluang</span><p class="mt-0.5 whitespace-pre-line">@Display(_brf.Description.PainPointAndOpportunity)</p></div>
+                            <div><span class="text-xs text-muted-foreground">Dampak Jika Tidak Terpenuhi</span><p class="mt-0.5 whitespace-pre-line">@Display(_brf.Description.ImpactIfNotFulfilled)</p></div>
+                            <div><span class="text-xs text-muted-foreground">Target Solusi yang Diusulkan</span><p class="mt-0.5 whitespace-pre-line">@Display(_brf.Description.ProposedTarget)</p></div>
+                            <Separator />
+                            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                <div><span class="text-xs text-muted-foreground">Penanggung Jawab</span><p class="font-medium">@Display(_brf.Description.Owner.Name) (@Display(_brf.Description.Owner.Level))</p></div>
+                                <div><span class="text-xs text-muted-foreground">PIC</span><p class="font-medium">@Display(_brf.Description.Pic.Name) • @Display(_brf.Description.Pic.Email) • @Display(_brf.Description.Pic.Phone)</p></div>
+                                <div><span class="text-xs text-muted-foreground">Scope Sistem</span><p class="font-medium">@Display(_brf.Description.SystemScope)</p></div>
+                                <div><span class="text-xs text-muted-foreground">Frekuensi Penggunaan</span><p class="font-medium">@Display(_brf.Description.UsageFrequency)</p></div>
+                                <div class="sm:col-span-2 lg:col-span-3">
+                                    <span class="text-xs text-muted-foreground">Selaras RK &amp; WP&amp;B</span>
+                                    <p class="mt-0.5">
+                                        @(_brf.Description.AlignedWithRkWpb.Answer == true ? "Ya" : _brf.Description.AlignedWithRkWpb.Answer == false ? "Tidak" : "-")
+                                        — @Display(_brf.Description.AlignedWithRkWpb.Remark)
+                                    </p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader><CardTitle Class="text-base font-semibold">Data Pendukung, Analisa Bisnis &amp; Keterkaitan Fungsi</CardTitle></CardHeader>
+                        <CardContent Class="space-y-3 text-sm">
+                            <BrfYesNoSummary Title="Data Pendukung" Items="_brf.SupportingData" Configs="_lookups.SupportingDataQuestions" />
+                            <Separator />
+                            <BrfYesNoSummary Title="Analisa Kebutuhan Bisnis" Items="_brf.BusinessAnalysis" Configs="_lookups.BusinessAnalysisQuestions" />
+                            <Separator />
+                            <BrfYesNoSummary Title="Keterkaitan Antarfungsi" Items="_brf.CrossFunction.Items" Configs="_lookups.CrossFunctionQuestions" />
+                            <div class="rounded-md border bg-muted/20 p-2.5">
+                                <span class="text-xs text-muted-foreground">Jumlah Pengguna Solusi</span>
+                                <p class="font-medium">@Display(_brf.CrossFunction.UserCountRange)</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader><CardTitle Class="text-base font-semibold">Estimasi Pelaksanaan &amp; Komentar</CardTitle></CardHeader>
+                        <CardContent Class="grid gap-4 text-sm sm:grid-cols-2">
+                            <div><span class="text-xs text-muted-foreground">Target Pelaksanaan</span><p class="font-medium">@(_brf.Estimation.TargetQuarter.HasValue ? $"Q{_brf.Estimation.TargetQuarter} {_brf.Estimation.TargetYear}" : "-")</p></div>
+                            <div><span class="text-xs text-muted-foreground">Dana Tersedia</span><p class="font-medium">@(_brf.Estimation.AvailableBudget.HasValue ? $"Rp {_brf.Estimation.AvailableBudget.Value:N0}" : "-")</p></div>
+                            <div class="sm:col-span-2"><span class="text-xs text-muted-foreground">Komentar Tambahan</span><p class="mt-0.5">@Display(_brf.AdditionalComments)</p></div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </TabItem>
+            <TabItem Value="kesimpulan" Title="Kesimpulan &amp; Rekomendasi">
+                <AuthorizeView Policy="@Permissions.ConclusionWrite">
+                    <Authorized>
+                        @if (_brf.Status == BrfStatus.Draft)
+                        {
+                            <Alert Variant="info" IconName="info">
+                                <AlertTitle>Dokumen Masih Draft</AlertTitle>
+                                <AlertDescription>Kesimpulan dan rekomendasi hanya dapat diisi setelah Pemohon melakukan finalisasi.</AlertDescription>
+                            </Alert>
+                        }
+                        else
+                        {
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Ulasan Business Solution</CardTitle>
+                                    <CardDescription>
+                                        Menyimpan kesimpulan dan rekomendasi akan mengubah status dokumen menjadi <strong>Reviewed</strong> (atau mempertahankan status Scored).
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent Class="space-y-4">
+                                    <FormField Label="Kategori Requirement" Required="true" Error="@_conclusionCategoryError">
+                                        <Select Value="@_conclusionForm.Category"
+                                                ValueChanged="v => _conclusionForm.Category = v"
+                                                Placeholder="Pilih kategori requirement...">
+                                            @foreach (var cat in _lookups.ConclusionCategories)
+                                            {
+                                                <SelectItem Value="@cat" Label="@cat" />
+                                            }
+                                        </Select>
+                                    </FormField>
+                                    <FormField Label="Catatan Kategori">
+                                        <Textarea @bind-Value="_conclusionForm.CategoryNote"
+                                                  Rows="2"
+                                                  Class="min-h-[64px]"
+                                                  Placeholder="Catatan tambahan terkait kategori (opsional)..." />
+                                    </FormField>
+                                    <FormField Label="Rekomendasi yang Diberikan" Required="true" Error="@_conclusionRecommendationError">
+                                        <Textarea @bind-Value="_conclusionForm.Recommendation"
+                                                  Rows="3"
+                                                  Placeholder="Tuliskan rekomendasi tindak lanjut dari Business Solution..." />
+                                    </FormField>
+                                </CardContent>
+                                <CardFooter Class="justify-end border-t pt-4">
+                                    <Button Loading="_savingConclusion" OnClick="SaveConclusionAsync">
+                                        <Icon Name="check" Size="sm" />
+                                        <span>Simpan Kesimpulan &amp; Rekomendasi</span>
+                                    </Button>
+                                </CardFooter>
+                            </Card>
+                        }
+                    </Authorized>
+                    <NotAuthorized>
+                        @if (string.IsNullOrWhiteSpace(_brf.Conclusion.Category) && string.IsNullOrWhiteSpace(_brf.Conclusion.Recommendation))
+                        {
+                            <EmptyState Title="Belum ada ulasan Business Solution" Description="Kesimpulan dan rekomendasi akan muncul setelah dokumen diulas." />
+                        }
+                        else
+                        {
+                            <Card>
+                                <CardContent Class="space-y-4 pt-6 text-sm">
+                                    <div><span class="text-xs text-muted-foreground">Kategori Requirement</span><p class="font-semibold">@Display(_brf.Conclusion.Category)</p></div>
+                                    <div><span class="text-xs text-muted-foreground">Catatan Kategori</span><p>@Display(_brf.Conclusion.CategoryNote)</p></div>
+                                    <div><span class="text-xs text-muted-foreground">Rekomendasi</span><p class="whitespace-pre-line">@Display(_brf.Conclusion.Recommendation)</p></div>
+                                </CardContent>
+                            </Card>
+                        }
+                    </NotAuthorized>
+                </AuthorizeView>
+            </TabItem>
+            <TabItem Value="penilaian" Title="Penilaian">
+                <BrfScoringPanel Brf="_brf" OnScoreSaved="HandleScoreSavedAsync" />
+            </TabItem>
+            <TabItem Value="riwayat" Title="Riwayat">
+                @if (_brf.History.Count == 0)
+                {
+                    <EmptyState Title="Belum ada riwayat" Description="Catatan aktivitas dokumen akan muncul di sini." />
+                }
+                else
+                {
+                    <Card>
+                        <CardContent Class="pt-6">
+                            <ol class="space-y-3 text-sm">
+                                @foreach (var h in _brf.History.OrderByDescending(x => x.Timestamp))
+                                {
+                                    <li class="flex items-start justify-between gap-4 border-b pb-2 last:border-0">
+                                        <div>
+                                            <p class="font-medium">@h.Action</p>
+                                            <p class="text-xs text-muted-foreground">Oleh @h.Actor</p>
+                                        </div>
+                                        <span class="text-xs text-muted-foreground whitespace-nowrap">@h.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</span>
+                                    </li>
+                                }
+                            </ol>
+                        </CardContent>
+                    </Card>
+                }
+            </TabItem>
+        </Tabs>
+        <AlertDialog @bind-Open="_finalizeDialogOpen"
+                     Title="Finalisasi Dokumen BRF?"
+                     Description="Setelah difinalisasi, nomor dokumen akan diterbitkan otomatis dan isian tidak dapat diubah kembali."
+                     ConfirmText="Ya, Finalisasi"
+                     Loading="_finalizing"
+                     OnConfirm="FinalizeAsync" />
+        <PdfPreviewDialog @bind-Open="_pdfOpen"
+                          BrfId="_brf.Id"
+                          DocumentTitle="@_brf.Title"
+                          DocumentNumber="@_brf.DocumentNumber" />
+    }
+</div>
+@code {
+    private static string Display(string? value)
+        => string.IsNullOrWhiteSpace(value) ? "-" : value;
+}

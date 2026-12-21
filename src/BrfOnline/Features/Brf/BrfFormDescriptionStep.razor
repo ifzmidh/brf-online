@@ -1,0 +1,168 @@
+@using BrfOnline.Components.Ui
+@using BrfOnline.Validation
+
+<div class="space-y-4">
+    <FormField Label="Latar Belakang Permintaan (Business Need)" Error="@ErrorFor("description.businessNeed")">
+                            <Textarea Value="@Model.Description.BusinessNeed"
+                                      ValueChanged="@(v => { Model.Description.BusinessNeed = v ?? ""; OnChanged.InvokeAsync(); })" />
+                        </FormField>
+
+                        <FormField Label="Business Value" Error="@ErrorFor("description.businessValue")">
+                            <Textarea Value="@Model.Description.BusinessValue"
+                                      ValueChanged="@(v => { Model.Description.BusinessValue = v ?? ""; OnChanged.InvokeAsync(); })" />
+                        </FormField>
+
+                        <FormField Label="Permasalahan (Pain Point) dan Peluang Bisnis" Error="@ErrorFor("description.painPointAndOpportunity")">
+                            <Textarea Value="@Model.Description.PainPointAndOpportunity"
+                                      ValueChanged="@(v => { Model.Description.PainPointAndOpportunity = v ?? ""; OnChanged.InvokeAsync(); })" />
+                        </FormField>
+
+                        <FormField Label="Dampak terhadap Bisnis Apabila Permintaan Tidak Terpenuhi" Error="@ErrorFor("description.impactIfNotFulfilled")">
+                            <Textarea Value="@Model.Description.ImpactIfNotFulfilled"
+                                      ValueChanged="@(v => { Model.Description.ImpactIfNotFulfilled = v ?? ""; OnChanged.InvokeAsync(); })" />
+                        </FormField>
+
+                        <Separator />
+
+                        <div class="grid gap-4 md:grid-cols-2">
+                            <FormField Label="Penanggung Jawab Permintaan Solusi (HRIS)"
+                                       Required="true"
+                                       Description="Menampilkan pegawai HRIS dengan level minimal Manager."
+                                       Error="@(ErrorFor("description.owner.name") ?? ErrorFor("description.owner.level"))"
+                                       Class="md:col-span-2">
+                                <Select Value="@SelectedOwnerId"
+                                        ValueChanged="SelectedOwnerIdChanged"
+                                        Placeholder="Pilih Penanggung Jawab dari HRIS...">
+                                    @foreach (var emp in OwnerEmployees)
+                                    {
+                                        <SelectItem Value="@emp.Id" Label="@($"{emp.Name} — NIP {emp.Nip} ({emp.PositionTitle})")" />
+                                    }
+                                </Select>
+                                @if (SelectedOwner is not null)
+                                {
+                                    <div class="mt-2 flex flex-wrap items-center gap-3 rounded-md border bg-muted/40 px-3 py-2 text-xs">
+                                        <span><strong>NIP:</strong> @SelectedOwner.Nip</span>
+                                        <span><strong>Jabatan:</strong> @SelectedOwner.PositionTitle</span>
+                                        <Badge Variant="secondary" Size="sm">@SelectedOwner.Level</Badge>
+                                    </div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(Model.Description.Owner.Name))
+                                {
+                                    <div class="mt-2 flex flex-wrap items-center gap-3 rounded-md border bg-muted/40 px-3 py-2 text-xs">
+                                        <span><strong>Nama:</strong> @Model.Description.Owner.Name</span>
+                                        <Badge Variant="secondary" Size="sm">@Model.Description.Owner.Level</Badge>
+                                    </div>
+                                }
+                            </FormField>
+                        </div>
+
+                        <div class="grid gap-4 md:grid-cols-3">
+                            <FormField Label="Nama PIC (HRIS)"
+                                       Required="true"
+                                       Error="@ErrorFor("description.pic.name")"
+                                       Class="md:col-span-3">
+                                <Select Value="@SelectedPicId"
+                                        ValueChanged="SelectedPicIdChanged"
+                                        Placeholder="Pilih PIC dari HRIS...">
+                                    @foreach (var emp in Lookups.HrisEmployees)
+                                    {
+                                        <SelectItem Value="@emp.Id" Label="@($"{emp.Name} — NIP {emp.Nip} ({emp.PositionTitle})")" />
+                                    }
+                                </Select>
+                                @if (SelectedPic is not null)
+                                {
+                                    <div class="mt-2 flex flex-wrap items-center gap-3 rounded-md border bg-muted/40 px-3 py-2 text-xs">
+                                        <span><strong>NIP:</strong> @SelectedPic.Nip</span>
+                                        <span><strong>Jabatan:</strong> @SelectedPic.PositionTitle</span>
+                                    </div>
+                                }
+                            </FormField>
+                            <FormField Label="Nama PIC (Manual/Terpilih)" Error="@ErrorFor("description.pic.name")">
+                                <Input Value="@Model.Description.Pic.Name"
+                                       ValueChanged="@(v => { Model.Description.Pic.Name = v ?? ""; OnChanged.InvokeAsync(); })" />
+                            </FormField>
+                            <FormField Label="Email PIC" Error="@ErrorFor("description.pic.email")">
+                                <Input Type="email" Value="@Model.Description.Pic.Email"
+                                       ValueChanged="@(v => { Model.Description.Pic.Email = v ?? ""; OnChanged.InvokeAsync(); })" />
+                            </FormField>
+                            <FormField Label="Telepon PIC" Error="@ErrorFor("description.pic.phone")">
+                                <Input Value="@Model.Description.Pic.Phone"
+                                       ValueChanged="@(v => { Model.Description.Pic.Phone = v ?? ""; OnChanged.InvokeAsync(); })" />
+                            </FormField>
+                        </div>
+
+                        <FormField Label="Target Solusi yang Diusulkan" Error="@ErrorFor("description.proposedTarget")">
+                            <Textarea Value="@Model.Description.ProposedTarget"
+                                      ValueChanged="@(v => { Model.Description.ProposedTarget = v ?? ""; OnChanged.InvokeAsync(); })" />
+                        </FormField>
+
+                        <FormField Label="Mendukung Proses Bisnis (RASCI Matriks Subholding Upstream)" Error="@ErrorFor("description.businessProcessIds")">
+                            <MultiSelect Options="BusinessProcessOptions"
+                                         SelectedValues="@Model.Description.BusinessProcessIds"
+                                         SelectedValuesChanged="@(v => { Model.Description.BusinessProcessIds = v; OnChanged.InvokeAsync(); })" />
+                        </FormField>
+
+                        <div class="rounded-lg border p-4 space-y-3">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <Label>Align dengan Rencana Kerja (RK) dan Usulan WP&amp;B?</Label>
+                                <div class="flex gap-2">
+                                    <Button Variant="@(Model.Description.AlignedWithRkWpb.Answer == true ? "default" : "outline")"
+                                            Size="sm" OnClick="@(() => { Model.Description.AlignedWithRkWpb.Answer = true; OnChanged.InvokeAsync(); })">Ya</Button>
+                                    <Button Variant="@(Model.Description.AlignedWithRkWpb.Answer == false ? "destructive" : "outline")"
+                                            Size="sm" OnClick="@(() => { Model.Description.AlignedWithRkWpb.Answer = false; OnChanged.InvokeAsync(); })">Tidak</Button>
+                                </div>
+                            </div>
+                            <FormField Label="Keterangan RK &amp; WP&amp;B" Required="true" Error="@ErrorFor("description.alignedWithRkWpb.remark")">
+                                <Textarea Value="@Model.Description.AlignedWithRkWpb.Remark"
+                                          Rows="2"
+                                          Class="min-h-[64px]"
+                                          ValueChanged="@(v => { Model.Description.AlignedWithRkWpb.Remark = v; OnChanged.InvokeAsync(); })"
+                                          Placeholder="Wajib diisi (isi '-' jika tidak ada keterangan)..." />
+                            </FormField>
+                        </div>
+
+                        <div class="grid gap-4 md:grid-cols-2">
+                            <FormField Label="Scope Sistem" Error="@ErrorFor("description.systemScope")">
+                                <Select Value="@Model.Description.SystemScope"
+                                        ValueChanged="@(v => { Model.Description.SystemScope = v ?? ""; OnChanged.InvokeAsync(); })"
+                                        Placeholder="Pilih scope sistem...">
+                                    @foreach (var sc in Lookups.SystemScopes)
+                                    {
+                                        <SelectItem Value="@sc" Label="@sc" />
+                                    }
+                                </Select>
+                            </FormField>
+                            <FormField Label="Frekuensi Penggunaan Sistem" Error="@ErrorFor("description.usageFrequency")">
+                                <Select Value="@Model.Description.UsageFrequency"
+                                        ValueChanged="@(v => { Model.Description.UsageFrequency = v ?? ""; OnChanged.InvokeAsync(); })"
+                                        Placeholder="Pilih frekuensi...">
+                                    @foreach (var fr in Lookups.UsageFrequencies)
+                                    {
+                                        <SelectItem Value="@fr" Label="@fr" />
+                                    }
+                                </Select>
+                            </FormField>
+</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BrfOnline.Models.Brf Model { get; set; } = new();
+    [Parameter, EditorRequired] public LookupData Lookups { get; set; } = new();
+    [Parameter] public IReadOnlyList<MultiSelect.OptionItem> BusinessProcessOptions { get; set; } = [];
+    [Parameter] public IReadOnlyList<HrisEmployee> OwnerEmployees { get; set; } = [];
+    [Parameter] public string? SelectedOwnerId { get; set; }
+    [Parameter] public EventCallback<string?> SelectedOwnerIdChanged { get; set; }
+    [Parameter] public string? SelectedPicId { get; set; }
+    [Parameter] public EventCallback<string?> SelectedPicIdChanged { get; set; }
+    [Parameter] public Dictionary<string, string[]> Errors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private HrisEmployee? SelectedOwner => OwnerEmployees.FirstOrDefault(e => e.Id == SelectedOwnerId);
+    private HrisEmployee? SelectedPic => Lookups.HrisEmployees.FirstOrDefault(e => e.Id == SelectedPicId);
+    private string? ErrorFor(string path) => ValidationHelpers.GetError(Errors, path);
+}
+
+
+
+
+

@@ -1,0 +1,199 @@
+@page "/brf"
+@attribute [Authorize(Policy = "BrfReadAny")]
+@implements IDisposable
+@inject IBrfApiClient ApiClient
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ToastService ToastService
+
+<PageTitle>Daftar BRF - BRF Online</PageTitle>
+
+<div class="space-y-6">
+    <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Daftar BRF</h1>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Kelola dan pantau dokumen Business Requirement Form.
+            </p>
+        </div>
+        <AuthorizeView Policy="@Permissions.BrfCreate">
+            <Button OnClick="@(() => Nav.NavigateTo("/brf/new"))">
+                <Icon Name="plus" Size="sm" />
+                <span>Buat BRF Baru</span>
+            </Button>
+        </AuthorizeView>
+    </div>
+
+    <!-- Filter Bar -->
+    <Card>
+        <CardContent Class="pt-6">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div class="lg:col-span-2">
+                    <Input Value="@_query.Search"
+                           ValueChanged="OnSearchChanged"
+                           Placeholder="Cari nomor dokumen, usulan, atau pengisi..." />
+                </div>
+
+                <Select Value="@_statusFilter" ValueChanged="OnStatusChanged" Placeholder="Semua Status">
+                    @foreach (var st in Enum.GetValues<BrfStatus>())
+                    {
+                        <SelectItem Value="@st.ToString()" Label="@st.ToString()" />
+                    }
+                </Select>
+
+                <Select Value="@_query.DepartmentId" ValueChanged="OnDepartmentChanged" Placeholder="Semua Departemen">
+                    @foreach (var dept in _lookups.Departments)
+                    {
+                        <SelectItem Value="@dept.Id" Label="@dept.Name" />
+                    }
+                </Select>
+
+                <Select Value="@_query.RequestType" ValueChanged="OnRequestTypeChanged" Placeholder="Semua Jenis">
+                    @foreach (var rt in _lookups.RequestTypes)
+                    {
+                        <SelectItem Value="@rt" Label="@rt" />
+                    }
+                </Select>
+            </div>
+        </CardContent>
+    </Card>
+
+    @if (_loading)
+    {
+        <Card>
+            <CardContent Class="space-y-3 pt-6">
+                @for (var i = 0; i < 5; i++)
+                {
+                    <Skeleton Class="h-10 w-full" />
+                }
+            </CardContent>
+        </Card>
+    }
+    else if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <Alert Variant="destructive" IconName="alert-circle">
+            <AlertTitle>Gagal memuat data</AlertTitle>
+            <AlertDescription>
+                <p>@_error</p>
+                <Button Variant="outline" Size="sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
+            </AlertDescription>
+        </Alert>
+    }
+    else if (_result is null || _result.Items.Count == 0)
+    {
+        <EmptyState Title="Belum ada dokumen BRF"
+                    Description="Tidak ada dokumen yang sesuai dengan filter atau hak akses Anda saat ini.">
+            <AuthorizeView Policy="@Permissions.BrfCreate">
+                <Button OnClick="@(() => Nav.NavigateTo("/brf/new"))">
+                    <Icon Name="plus" Size="sm" />
+                    <span>Buat BRF Pertama</span>
+                </Button>
+            </AuthorizeView>
+        </EmptyState>
+    }
+    else
+    {
+        <Table StickyHeader="true">
+            <Header>
+                <tr>
+                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">
+                        <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @onclick="@(() => ToggleSort("documentNumber"))">
+                            No. Dokumen <Icon Name="arrow-up-down" Size="xs" />
+                        </button>
+                    </th>
+                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">
+                        <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @onclick="@(() => ToggleSort("title"))">
+                            Usulan Kebutuhan <Icon Name="arrow-up-down" Size="xs" />
+                        </button>
+                    </th>
+                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Jenis</th>
+                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Departemen</th>
+                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">Status</th>
+                    <th class="h-10 px-4 text-left font-medium text-muted-foreground">
+                        <button type="button" class="inline-flex items-center gap-1 hover:text-foreground" @onclick="@(() => ToggleSort("fillDate"))">
+                            Tgl Pengisian <Icon Name="arrow-up-down" Size="xs" />
+                        </button>
+                    </th>
+                    <th class="h-10 px-4 text-right font-medium text-muted-foreground">Skor</th>
+                    <th class="h-10 px-4 text-right font-medium text-muted-foreground">Aksi</th>
+                </tr>
+            </Header>
+            <ChildContent>
+                @foreach (var item in _result.Items)
+                {
+                    var isOwner = string.Equals(item.FilledBy, _currentUserName, StringComparison.OrdinalIgnoreCase);
+                    <tr>
+                        <td class="p-4 font-mono text-xs whitespace-nowrap">
+                            @(item.DocumentNumber ?? "-")
+                        </td>
+                        <td class="p-4">
+                            <a href="@($"/brf/{item.Id}")" class="font-medium text-foreground hover:text-primary hover:underline">
+                                @item.Title
+                            </a>
+                            <div class="text-xs text-muted-foreground">Pengisi: @item.FilledBy</div>
+                        </td>
+                        <td class="p-4 text-xs whitespace-nowrap">@(string.IsNullOrWhiteSpace(item.RequestType) ? "-" : item.RequestType)</td>
+                        <td class="p-4 text-xs whitespace-nowrap">@(string.IsNullOrWhiteSpace(item.Department) ? "-" : item.Department)</td>
+                        <td class="p-4 whitespace-nowrap"><BrfStatusBadge Status="item.Status" /></td>
+                        <td class="p-4 text-xs whitespace-nowrap">@item.FillDate.ToString("dd MMM yyyy")</td>
+                        <td class="p-4 text-right font-mono text-xs whitespace-nowrap">
+                            @(item.TotalScore.HasValue ? item.TotalScore.Value.ToString("0.##") : "-")
+                        </td>
+                        <td class="p-4 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1">
+                                <Tooltip Text="Lihat Detail">
+                                    <Button Variant="ghost" Size="icon" aria-label="Lihat detail" OnClick="@(() => Nav.NavigateTo($"/brf/{item.Id}"))">
+                                        <Icon Name="eye" Size="sm" />
+                                    </Button>
+                                </Tooltip>
+                                <AuthorizeView Policy="@Permissions.PdfExport">
+                                    <Tooltip Text="Export PDF">
+                                        <Button Variant="ghost" Size="icon" aria-label="Export PDF" OnClick="@(() => OpenPdf(item))">
+                                            <Icon Name="download" Size="sm" />
+                                        </Button>
+                                    </Tooltip>
+                                </AuthorizeView>
+                                @if (item.Status == BrfStatus.Draft && isOwner)
+                                {
+                                    <AuthorizeView Policy="@Permissions.BrfEditOwn">
+                                        <Tooltip Text="Edit Draft">
+                                            <Button Variant="ghost" Size="icon" aria-label="Edit draft" OnClick="@(() => Nav.NavigateTo($"/brf/{item.Id}/edit"))">
+                                                <Icon Name="edit" Size="sm" />
+                                            </Button>
+                                        </Tooltip>
+                                    </AuthorizeView>
+                                    <AuthorizeView Policy="@Permissions.BrfDeleteOwn">
+                                        <Tooltip Text="Hapus Draft">
+                                            <Button Variant="ghost" Size="icon" aria-label="Hapus draft" Class="text-destructive hover:text-destructive" OnClick="@(() => ConfirmDelete(item))">
+                                                <Icon Name="trash-2" Size="sm" />
+                                            </Button>
+                                        </Tooltip>
+                                    </AuthorizeView>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </ChildContent>
+        </Table>
+
+        <Pagination CurrentPage="_result.Page"
+                    TotalPages="_result.TotalPages"
+                    TotalItems="_result.TotalCount"
+                    PageChanged="OnPageChanged" />
+    }
+</div>
+
+<AlertDialog @bind-Open="_deleteDialogOpen"
+             Title="Hapus Draft BRF?"
+             Description="@($"Dokumen \"{_deleteTarget?.Title}\" akan dihapus permanen.")"
+             ConfirmText="Ya, Hapus"
+             ConfirmVariant="destructive"
+             Loading="_deleting"
+             OnConfirm="ExecuteDeleteAsync" />
+
+<PdfPreviewDialog @bind-Open="_pdfOpen"
+                  BrfId="@(_pdfTarget?.Id ?? Guid.Empty)"
+                  DocumentTitle="@(_pdfTarget?.Title ?? string.Empty)"
+                  DocumentNumber="@_pdfTarget?.DocumentNumber" />
+

@@ -1,0 +1,287 @@
+@page "/brf/new"
+@page "/brf/{Id:guid}/edit"
+@implements IDisposable
+@attribute [Authorize(Policy = Permissions.BrfCreate)]
+@inject IBrfApiClient ApiClient
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ToastService ToastService
+
+<PageTitle>@(_isEdit ? "Edit Draft BRF" : "Buat BRF Baru") - BRF Online</PageTitle>
+
+<NavigationLock ConfirmExternalNavigation="@_isDirty" OnBeforeInternalNavigation="HandleBeforeInternalNavigation" />
+
+<div class="brf-form space-y-6">
+    <div class="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">@(_isEdit ? "Edit Draft BRF" : "Buat BRF Baru")</h1>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Lengkapi formulir secara bertahap. Anda dapat menyimpan sebagai Draft di setiap langkah.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <Button Variant="outline" OnClick="@(() => Nav.NavigateTo("/brf"))">Kembali</Button>
+            <Button Variant="secondary" Loading="_saving" OnClick="SaveDraftAsync">
+                Simpan Draft
+            </Button>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <Card>
+            <CardContent Class="space-y-4 pt-6">
+                <Skeleton Class="h-8 w-full" />
+                <Skeleton Class="h-32 w-full" />
+            </CardContent>
+        </Card>
+    }
+    else if (!string.IsNullOrWhiteSpace(_loadError))
+    {
+        <Alert Variant="destructive" IconName="alert-circle">
+            <AlertTitle>Tidak dapat membuka formulir</AlertTitle>
+            <AlertDescription>@_loadError</AlertDescription>
+        </Alert>
+    }
+    else
+    {
+        <Stepper Steps="_stepItems" @bind-CurrentStep="_currentStep" AllowStepClick="false" />
+
+        @if (_errors.Count > 0)
+        {
+            <Alert Variant="destructive" IconName="alert-circle">
+                <AlertTitle>Periksa kembali isian Anda</AlertTitle>
+                <AlertDescription>Terdapat @_errors.Count bagian yang perlu diperbaiki.</AlertDescription>
+            </Alert>
+        }
+
+        <Card>
+            <CardHeader>
+                <CardTitle>Langkah @(_currentStep + 1): @_stepTitles[_currentStep]</CardTitle>
+            </CardHeader>
+            <CardContent Class="space-y-5">
+                @if (_currentStep == 0)
+                {
+                    <!-- Langkah 1: Informasi Umum -->
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <FormField Label="Usulan Kebutuhan (Judul)" Required="true" Error="@Err("title")" Class="md:col-span-2">
+                            <Input Value="@_model.Title" ValueChanged="@(v => { _model.Title = v ?? ""; MarkDirty(); })"
+                                   Placeholder="Contoh: Digitalisasi Pelaporan Operasi Sumur" />
+                        </FormField>
+
+                        <FormField Label="Jenis Kebutuhan" Error="@Err("requestType")">
+                            <Select Value="@_model.RequestType" ValueChanged="@(v => { _model.RequestType = v ?? ""; MarkDirty(); })"
+                                    Placeholder="Pilih jenis kebutuhan...">
+                                @foreach (var rt in _lookups.RequestTypes)
+                                {
+                                    <SelectItem Value="@rt" Label="@rt" />
+                                }
+                            </Select>
+                        </FormField>
+
+                        <FormField Label="Fungsi / Departemen User" Error="@Err("department")">
+                            <Select Value="@_model.Department" ValueChanged="@(v => { _model.Department = v ?? ""; MarkDirty(); })"
+                                    Placeholder="Pilih departemen...">
+                                @foreach (var dept in _lookups.Departments)
+                                {
+                                    <SelectItem Value="@dept.Id" Label="@dept.Name" />
+                                }
+                            </Select>
+                        </FormField>
+
+                        <FormField Label="Fasilitator Business Solution" Error="@Err("facilitator")">
+                            <Select Value="@_model.Facilitator" ValueChanged="@(v => { _model.Facilitator = v; MarkDirty(); })"
+                                    Placeholder="Pilih fasilitator...">
+                                @foreach (var fac in _lookups.Facilitators)
+                                {
+                                    <SelectItem Value="@fac.Name" Label="@fac.Name" />
+                                }
+                            </Select>
+                        </FormField>
+
+                        <FormField Label="Tanggal Pengisian" Error="@Err("fillDate")">
+                            <Input Type="date"
+                                   Value="@_model.FillDate.ToString("yyyy-MM-dd")"
+                                   ValueChanged="OnFillDateChanged" />
+                        </FormField>
+                    </div>
+                }
+                else if (_currentStep == 1)
+                {
+                    <!-- Langkah 2: Deskripsi Singkat Kebutuhan -->
+                    <BrfFormDescriptionStep Model="_model"
+                                          Lookups="_lookups"
+                                          BusinessProcessOptions="_businessProcessOptions"
+                                          OwnerEmployees="_ownerEmployees"
+                                          SelectedOwnerId="_selectedOwnerId"
+                                          SelectedOwnerIdChanged="OnOwnerSelected"
+                                          SelectedPicId="_selectedPicId"
+                                          SelectedPicIdChanged="OnPicSelected"
+                                          Errors="_errors"
+                                          OnChanged="MarkDirty" />
+                }
+                else if (_currentStep == 2)
+                {
+                    <!-- Langkah 3: Data Pendukung -->
+                    <YesNoQuestionGroup Questions="_lookups.SupportingDataQuestions"
+                                        Items="_model.SupportingData"
+                                        Errors="_errors"
+                                        ErrorPrefix="supportingData"
+                                        OnChanged="MarkDirty" />
+                }
+                else if (_currentStep == 3)
+                {
+                    <!-- Langkah 4: Analisa Kebutuhan Bisnis -->
+                    <YesNoQuestionGroup Questions="_lookups.BusinessAnalysisQuestions"
+                                        Items="_model.BusinessAnalysis"
+                                        Errors="_errors"
+                                        ErrorPrefix="businessAnalysis"
+                                        OnChanged="MarkDirty" />
+                }
+                else if (_currentStep == 4)
+                {
+                    <!-- Langkah 5: Keterkaitan Antarfungsi -->
+                    <div class="space-y-5">
+                        <YesNoQuestionGroup Questions="_lookups.CrossFunctionQuestions"
+                                            Items="_model.CrossFunction.Items"
+                                            Errors="_errors"
+                                            ErrorPrefix="crossFunction.items"
+                                            OnChanged="MarkDirty" />
+
+                        <FormField Label="Jumlah Pengguna Solusi" Error="@Err("crossFunction.userCountRange")">
+                            <Select Value="@_model.CrossFunction.UserCountRange"
+                                    ValueChanged="@(v => { _model.CrossFunction.UserCountRange = v ?? ""; MarkDirty(); })"
+                                    Placeholder="Pilih rentang jumlah pengguna...">
+                                @foreach (var rng in _lookups.UserCountRanges)
+                                {
+                                    <SelectItem Value="@rng" Label="@rng" />
+                                }
+                            </Select>
+                        </FormField>
+                    </div>
+                }
+                else if (_currentStep == 5)
+                {
+                    <!-- Langkah 6: Estimasi Pelaksanaan & Komentar -->
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <FormField Label="Usulan Target Quarter" Error="@Err("estimation.targetQuarter")">
+                            <Select Value="@(_model.Estimation.TargetQuarter?.ToString())"
+                                    ValueChanged="OnQuarterChanged"
+                                    Placeholder="Pilih quarter...">
+                                <SelectItem Value="1" Label="Q1" />
+                                <SelectItem Value="2" Label="Q2" />
+                                <SelectItem Value="3" Label="Q3" />
+                                <SelectItem Value="4" Label="Q4" />
+                            </Select>
+                        </FormField>
+
+                        <FormField Label="Usulan Target Tahun" Error="@Err("estimation.targetYear")">
+                            <Select Value="@(_model.Estimation.TargetYear?.ToString())"
+                                    ValueChanged="OnTargetYearChanged"
+                                    Placeholder="Pilih tahun...">
+                                @for (var y = DateTime.Today.Year; y <= DateTime.Today.Year + 5; y++)
+                                {
+                                    <SelectItem Value="@y.ToString()" Label="@y.ToString()" />
+                                }
+                            </Select>
+                        </FormField>
+
+                        <FormField Label="Dana yang Dapat Digunakan (Rp)"
+                                   Description="Masukkan nominal angka dalam Rupiah (tidak boleh negatif)."
+                                   Error="@Err("estimation.availableBudget")"
+                                   Class="md:col-span-2">
+                            <Input Value="@_budgetText"
+                                   ValueChanged="OnBudgetChanged"
+                                   Placeholder="Contoh: 500.000.000" />
+                            @if (_model.Estimation.AvailableBudget.HasValue)
+                            {
+                                <p class="mt-1 text-xs text-muted-foreground">
+                                    Terformat: <span class="font-medium text-foreground">Rp @_model.Estimation.AvailableBudget.Value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))</span>
+                                </p>
+                            }
+                        </FormField>
+
+                        <FormField Label="Komentar Tambahan" Class="md:col-span-2">
+                            <Textarea Value="@_model.AdditionalComments"
+                                      ValueChanged="@(v => { _model.AdditionalComments = v; MarkDirty(); })"
+                                      Placeholder="Catatan tambahan (opsional)..." />
+                        </FormField>
+                    </div>
+                }
+                else
+                {
+                    <!-- Langkah 7: Pengisi & Review -->
+                    <div class="space-y-4">
+                        <div class="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2">
+                            <div>
+                                <p class="text-xs text-muted-foreground">Nama Pengisi</p>
+                                <p class="font-medium">@_model.FilledBy</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-muted-foreground">Tanggal Pengisian</p>
+                                <p class="font-medium">@_model.FillDate.ToString("dd MMMM yyyy")</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 rounded-lg border p-4 text-sm">
+                            <h4 class="font-semibold">Ringkasan Isian</h4>
+                            <dl class="grid gap-2 sm:grid-cols-2">
+                                <div><dt class="text-xs text-muted-foreground">Usulan Kebutuhan</dt><dd class="font-medium">@DisplayOrDash(_model.Title)</dd></div>
+                                <div><dt class="text-xs text-muted-foreground">Jenis Kebutuhan</dt><dd>@DisplayOrDash(_model.RequestType)</dd></div>
+                                <div><dt class="text-xs text-muted-foreground">Departemen</dt><dd>@DisplayOrDash(_model.Department)</dd></div>
+                                <div><dt class="text-xs text-muted-foreground">Fasilitator</dt><dd>@DisplayOrDash(_model.Facilitator)</dd></div>
+                                <div><dt class="text-xs text-muted-foreground">Penanggung Jawab</dt><dd>@DisplayOrDash(_model.Description.Owner.Name) (@DisplayOrDash(_model.Description.Owner.Level))</dd></div>
+                                <div><dt class="text-xs text-muted-foreground">Target Pelaksanaan</dt><dd>@(_model.Estimation.TargetQuarter.HasValue ? $"Q{_model.Estimation.TargetQuarter} {_model.Estimation.TargetYear}" : "-")</dd></div>
+                            </dl>
+                        </div>
+                    </div>
+                }
+            </CardContent>
+
+            <CardFooter Class="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+                <Button Variant="outline" Disabled="@(_currentStep <= 0)" OnClick="() => _currentStep--">
+                    <Icon Name="chevron-left" Size="sm" />
+                    <span>Sebelumnya</span>
+                </Button>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button Variant="secondary" Loading="_saving" Disabled="_finalizing" OnClick="SaveDraftAsync">
+                        Simpan Draft
+                    </Button>
+                    @if (_currentStep < _stepTitles.Length - 1)
+                    {
+                        <Button OnClick="NextStep">
+                            <span>Berikutnya</span>
+                            <Icon Name="chevron-right" Size="sm" />
+                        </Button>
+                    }
+                    else
+                    {
+                        <AuthorizeView Policy="@Permissions.BrfFinalize">
+                            <Button Loading="_finalizing" Disabled="_saving" OnClick="() => _finalizeDialogOpen = true">
+                                <Icon Name="send" Size="sm" />
+                                <span>Finalisasi BRF</span>
+                            </Button>
+                        </AuthorizeView>
+                    }
+                </div>
+            </CardFooter>
+        </Card>
+    }
+</div>
+
+<AlertDialog @bind-Open="_leaveDialogOpen"
+             Title="Perubahan Belum Disimpan"
+             Description="Anda memiliki perubahan yang belum disimpan. Yakin ingin meninggalkan halaman ini?"
+             ConfirmText="Ya, Tinggalkan"
+             ConfirmVariant="destructive"
+             OnConfirm="ConfirmLeaveAsync" />
+
+<AlertDialog @bind-Open="_finalizeDialogOpen"
+             Title="Finalisasi Dokumen BRF?"
+             Description="Setelah difinalisasi, nomor dokumen akan diterbitkan otomatis dan isian tidak dapat diubah kembali."
+             ConfirmText="Ya, Finalisasi"
+             Loading="_finalizing"
+             OnConfirm="FinalizeAsync" />
+
+

@@ -1,0 +1,131 @@
+@implements IAsyncDisposable
+@inject IBrfApiClient ApiClient
+@inject IJSRuntime JS
+@inject ToastService ToastService
+
+<Dialog Open="Open"
+        OpenChanged="HandleOpenChanged"
+        Size="full"
+        Title="@($"Pratinjau PDF: {DocumentTitle}")"
+        Description="@(string.IsNullOrWhiteSpace(DocumentNumber) ? "Dokumen Draft (belum bernomor)" : $"No. Dokumen: {DocumentNumber}")">
+    <ChildContent>
+        @if (_loading)
+        {
+            <div class="space-y-3">
+                <Skeleton Class="h-8 w-1/3" />
+                <Skeleton Class="h-[65vh] w-full" />
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <Alert Variant="destructive" IconName="alert-circle">
+                <AlertTitle>Gagal memuat PDF</AlertTitle>
+                <AlertDescription>
+                    <p>@_error</p>
+                    <Button Variant="outline" Size="sm" Class="mt-3" OnClick="LoadPdfAsync">Coba Lagi</Button>
+                </AlertDescription>
+            </Alert>
+        }
+        else if (!string.IsNullOrWhiteSpace(_objectUrl))
+        {
+            <iframe src="@_objectUrl"
+                    title="Pratinjau Dokumen PDF BRF"
+                    class="h-[68vh] w-full rounded-md border bg-white"></iframe>
+        }
+    </ChildContent>
+    <Footer>
+        <Button Variant="outline" OnClick="() => HandleOpenChanged(false)">Tutup</Button>
+        <Button Disabled="@(_pdfBytes is null || _loading)" OnClick="DownloadPdfAsync">
+            <Icon Name="download" Size="sm" />
+            <span>Download PDF</span>
+        </Button>
+    </Footer>
+</Dialog>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public Guid BrfId { get; set; }
+    [Parameter] public string DocumentTitle { get; set; } = string.Empty;
+    [Parameter] public string? DocumentNumber { get; set; }
+
+    private bool _loading;
+    private string? _error;
+    private byte[]? _pdfBytes;
+    private string? _objectUrl;
+    private Guid _loadedId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && BrfId != Guid.Empty && (_loadedId != BrfId || string.IsNullOrEmpty(_objectUrl)))
+        {
+            await LoadPdfAsync();
+        }
+    }
+
+    private async Task LoadPdfAsync()
+    {
+        await RevokeUrlAsync();
+        _loading = true;
+        _error = null;
+        _pdfBytes = null;
+        StateHasChanged();
+
+        var res = await ApiClient.GetPdfAsync(BrfId);
+        if (res.IsSuccess && res.Data is not null)
+        {
+            _pdfBytes = res.Data;
+            _loadedId = BrfId;
+            _objectUrl = await JS.InvokeAsync<string>("brfInterop.createPdfObjectUrl", _pdfBytes);
+        }
+        else
+        {
+            _error = res.ErrorMessage ?? "Gagal mengambil berkas PDF.";
+        }
+
+        _loading = false;
+        StateHasChanged();
+    }
+
+    private async Task DownloadPdfAsync()
+    {
+        if (_pdfBytes is null) return;
+        var safeName = string.IsNullOrWhiteSpace(DocumentNumber)
+            ? $"BRF-Draft-{BrfId.ToString()[..8]}.pdf"
+            : $"{DocumentNumber.Replace('/', '-')}.pdf";
+
+        await JS.InvokeVoidAsync("brfInterop.downloadFromBytes", safeName, "application/pdf", _pdfBytes);
+        ToastService.Success("PDF diunduh", safeName);
+    }
+
+    private async Task HandleOpenChanged(bool next)
+    {
+        if (!next)
+        {
+            await RevokeUrlAsync();
+            _loadedId = Guid.Empty;
+        }
+        await OpenChanged.InvokeAsync(next);
+    }
+
+    private async Task RevokeUrlAsync()
+    {
+        if (!string.IsNullOrEmpty(_objectUrl))
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("brfInterop.revokeObjectUrl", _objectUrl);
+            }
+            catch
+            {
+                // Abaikan jika runtime sedang dispose
+            }
+            _objectUrl = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await RevokeUrlAsync();
+    }
+}

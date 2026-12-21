@@ -1,0 +1,13 @@
+<Badge Variant="@Variant">@Status.ToString()</Badge>
+
+@code {
+    [Parameter, EditorRequired] public BrfStatus Status { get; set; }
+
+    private string Variant => Status switch
+    {
+        BrfStatus.Final => "final",
+        BrfStatus.Reviewed => "reviewed",
+        BrfStatus.Scored => "scored",
+        _ => "draft"
+    };
+}

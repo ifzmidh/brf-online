@@ -1,0 +1,6 @@
+.brf-form :deep(input),
+.brf-form :deep(textarea),
+.brf-form :deep(button[aria-haspopup="listbox"]) {
+    border: 0;
+    box-shadow: none;
+}
