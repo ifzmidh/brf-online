@@ -1,0 +1,66 @@
+namespace BrfOnline.Auth;
+
+public sealed record MockUser(
+    string Id,
+    string Name,
+    string Email,
+    string Role,
+    string DepartmentId,
+    string DepartmentName,
+    string[] Permissions)
+{
+    public string Initials
+    {
+        get
+        {
+            var parts = Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 2
+                ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
+                : Name[..Math.Min(2, Name.Length)].ToUpperInvariant();
+        }
+    }
+}
+
+public static class MockUsers
+{
+    private static readonly string[] PemohonPermissions =
+    [
+        Permissions.BrfCreate,
+        Permissions.BrfReadOwn,
+        Permissions.BrfEditOwn,
+        Permissions.BrfDeleteOwn,
+        Permissions.BrfFinalize,
+        Permissions.PdfExport
+    ];
+
+    private static readonly string[] BusinessSolutionPermissions =
+    [
+        Permissions.BrfReadAll,
+        Permissions.ConclusionWrite,
+        Permissions.ScoreWrite,
+        Permissions.RankingRead,
+        Permissions.PdfExport
+    ];
+
+    private static readonly string[] AdminPermissions =
+    [
+        ..BusinessSolutionPermissions,
+        Permissions.CriteriaManage
+    ];
+
+    public static readonly IReadOnlyList<MockUser> All =
+    [
+        new("pemohon-prod", "Andi Wijaya", "andi.wijaya@pertamina-placeholder.com", "Pemohon", "PROD", "Operasi Produksi (PLACEHOLDER)", PemohonPermissions),
+        new("pemohon-hsse", "Siti Rahmawati", "siti.rahmawati@pertamina-placeholder.com", "Pemohon", "HSSE", "HSSE & Keberlanjutan (PLACEHOLDER)", PemohonPermissions),
+        new("pemohon-expl", "Bambang Nugroho", "bambang.nugroho@pertamina-placeholder.com", "Pemohon", "EXPL", "Eksplorasi & Pengembangan (PLACEHOLDER)", PemohonPermissions),
+        new("bs-rina", "Rina Kusuma", "rina.kusuma@pertamina-placeholder.com", "Business Solution", "BSOL", "Business Solution (PLACEHOLDER)", BusinessSolutionPermissions),
+        new("bs-budi", "Budi Santoso", "budi.santoso@pertamina-placeholder.com", "Business Solution", "BSOL", "Business Solution (PLACEHOLDER)", BusinessSolutionPermissions),
+        new("admin-1", "Hendra Gunawan", "hendra.gunawan@pertamina-placeholder.com", "Admin", "IT-OPS", "IT & Digital Operations (PLACEHOLDER)", AdminPermissions),
+        new("admin-2", "Dewi Lestari", "dewi.lestari@pertamina-placeholder.com", "Admin", "BSOL", "Business Solution (PLACEHOLDER)", AdminPermissions)
+    ];
+
+    public static MockUser Default => All[0];
+
+    public static MockUser FindById(string? id)
+        => All.FirstOrDefault(u => u.Id == id) ?? Default;
+}
