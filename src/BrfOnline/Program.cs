@@ -1,11 +1,15 @@
 using BrfOnline.Auth;
+using BrfOnline.Data;
 using BrfOnline.Services;
 using BrfOnline.Services.Api;
 using BrfOnline.Views.Shared;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // MVC API Controllers + Interactive Server Razor Views (ShellUI)
 builder.Services.AddControllers();

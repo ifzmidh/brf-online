@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 
 namespace BrfOnline.Models;
 
@@ -11,6 +12,7 @@ public enum BrfStatus
     Scored
 }
 
+[Owned]
 public class YesNoItem
 {
     public string Key { get; set; } = string.Empty;
@@ -18,12 +20,14 @@ public class YesNoItem
     public string? Remark { get; set; }
 }
 
+[Owned]
 public class DocumentOwner
 {
     public string Name { get; set; } = string.Empty;
     public string Level { get; set; } = string.Empty;
 }
 
+[Owned]
 public class PersonInCharge
 {
     public string Name { get; set; } = string.Empty;
@@ -31,12 +35,14 @@ public class PersonInCharge
     public string Phone { get; set; } = string.Empty;
 }
 
+[Owned]
 public class AlignedWithRkWpb
 {
     public bool? Answer { get; set; }
     public string? Remark { get; set; }
 }
 
+[Owned]
 public class BrfDescription
 {
     public string BusinessNeed { get; set; } = string.Empty;
@@ -52,19 +58,23 @@ public class BrfDescription
     public string UsageFrequency { get; set; } = string.Empty;
 }
 
+[Owned]
 public class CrossFunction
 {
     public List<YesNoItem> Items { get; set; } = [];
     public string UserCountRange { get; set; } = string.Empty;
 }
 
+[Owned]
 public class Estimation
 {
     public int? TargetQuarter { get; set; }
     public int? TargetYear { get; set; }
+    [Precision(18, 2)]
     public decimal? AvailableBudget { get; set; }
 }
 
+[Owned]
 public class Conclusion
 {
     public string? Category { get; set; }
@@ -72,6 +82,7 @@ public class Conclusion
     public string? Recommendation { get; set; }
 }
 
+[Owned]
 public class BrfHistoryItem
 {
     public DateTime Timestamp { get; set; }
