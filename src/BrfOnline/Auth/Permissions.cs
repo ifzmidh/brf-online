@@ -15,10 +15,11 @@ public static class Permissions
     public const string RankingRead = "ranking.read";
     public const string CriteriaManage = "criteria.manage";
     public const string PdfExport = "pdf.export";
+    public const string MasterDataAccess = "masterdata.access";
 
     public static readonly string[] All =
     [
         BrfCreate, BrfReadOwn, BrfReadAll, BrfEditOwn, BrfDeleteOwn,
-        BrfFinalize, ConclusionWrite, ScoreWrite, RankingRead, CriteriaManage, PdfExport
+        BrfFinalize, ConclusionWrite, ScoreWrite, RankingRead, CriteriaManage, PdfExport, MasterDataAccess
     ];
 }

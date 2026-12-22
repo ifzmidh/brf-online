@@ -5,6 +5,7 @@ namespace BrfOnline.Services.Api;
 public interface IBrfApiClient
 {
     Task<ApiResult<LookupData>> GetLookupsAsync(CancellationToken ct = default);
+    Task<ApiResult<BrfDashboardSummary>> GetDashboardSummaryAsync(CancellationToken ct = default);
     Task<ApiResult<PagedResult<Brf>>> GetBrfsAsync(BrfListQuery query, CancellationToken ct = default);
     Task<ApiResult<Brf>> GetBrfAsync(Guid id, CancellationToken ct = default);
     Task<ApiResult<Brf>> CreateBrfAsync(Brf brf, CancellationToken ct = default);

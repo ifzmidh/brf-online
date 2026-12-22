@@ -53,4 +53,39 @@ internal static class MockBrfClone
         TotalScore = src.TotalScore,
         History = src.History.Select(h => new BrfHistoryItem { Timestamp = h.Timestamp, Actor = h.Actor, Action = h.Action, Note = h.Note }).ToList()
     };
+
+    internal static BrfScore CloneScore(BrfScore src) => new()
+    {
+        BrfId = src.BrfId,
+        TotalScore = src.TotalScore,
+        ScoredBy = src.ScoredBy,
+        ScoredAt = src.ScoredAt,
+        Note = src.Note,
+        Entries = src.Entries.Select(static e => new ScoreEntry
+        {
+            CriterionId = e.CriterionId,
+            CriterionName = e.CriterionName,
+            Weight = e.Weight,
+            MaxValue = e.MaxValue,
+            Value = e.Value,
+            Note = e.Note
+        }).ToList()
+    };
+
+    internal static ScoreCriterion CloneCriterion(ScoreCriterion src) => new()
+    {
+        Id = src.Id,
+        Code = src.Code,
+        Name = src.Name,
+        Description = src.Description,
+        Weight = src.Weight,
+        SortOrder = src.SortOrder,
+        IsActive = src.IsActive,
+        Levels = src.Levels.Select(static l => new ScoreLevel
+        {
+            Value = l.Value,
+            Label = l.Label,
+            Description = l.Description
+        }).ToList()
+    };
 }

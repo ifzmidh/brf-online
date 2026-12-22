@@ -13,6 +13,7 @@ public partial class Index
     private PagedResult<BrfModel>? _result;
     private string? _statusFilter;
     private bool _loading = true;
+    private bool _disposed;
     private string? _error;
     private string _currentUserName = string.Empty;
     private CancellationTokenSource? _searchDebounce;
@@ -51,13 +52,22 @@ public partial class Index
 
     private async void OnAuthChanged(Task<AuthenticationState> task)
     {
-        await UpdateCurrentUserAsync();
-        _query.Page = 1;
-        await InvokeAsync(async () =>
+        if (_disposed) return;
+        try
         {
-            await LoadAsync();
-            StateHasChanged();
-        });
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+                var state = await task;
+                _currentUserName = state.User.Identity?.Name ?? string.Empty;
+                _query.Page = 1;
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private async Task LoadAsync()
@@ -189,6 +199,7 @@ public partial class Index
 
     public void Dispose()
     {
+        _disposed = true;
         AuthStateProvider.AuthenticationStateChanged -= OnAuthChanged;
         _searchDebounce?.Cancel();
         _searchDebounce?.Dispose();

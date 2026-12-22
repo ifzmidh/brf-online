@@ -11,6 +11,20 @@ window.brfInterop = {
     }
   },
 
+  setCookie: function (name, value) {
+    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)};path=/;SameSite=Lax`;
+  },
+
+  downloadFromObjectUrl: function (fileName, objectUrl) {
+    if (!objectUrl) return;
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  },
+
   downloadFromBytes: function (fileName, contentType, bytes) {
     const blob = new Blob([new Uint8Array(bytes)], { type: contentType });
     const url = URL.createObjectURL(blob);

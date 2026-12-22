@@ -605,13 +605,6 @@
       "Hash": "ef11c48d99f437329c03bb87c7ed39388f22e1dc0241a16a4a483a13d274d3e9"
     },
     {
-      "Name": "toast",
-      "Version": "0.4.2",
-      "InstalledAt": "2026-12-21T03:11:27.4035408Z",
-      "IsCustomized": false,
-      "Hash": "868616e3eb5d539b2fdb8520093c6ac056b5817f7a9ceb4f0c26c0674869a09d"
-    },
-    {
       "Name": "avatar-variants",
       "Version": "0.4.2",
       "InstalledAt": "2026-12-21T03:11:27.4037351Z",
@@ -659,6 +652,174 @@
       "InstalledAt": "2026-12-21T04:31:51.6772459Z",
       "IsCustomized": false,
       "Hash": "c156e80a7d49a00bb8b96a3f351e1568f2442e65ac45d8eda266be521dbce383"
+    },
+    {
+      "Name": "collapsible-trigger",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:17.2461937Z",
+      "IsCustomized": false,
+      "Hash": "26e013a5db6082bcdc1011776bed596c1e64ae750f877e16d14faaae5e6b7f0f"
+    },
+    {
+      "Name": "collapsible-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:17.2467063Z",
+      "IsCustomized": false,
+      "Hash": "85b6c1244f277364f26863333109da36d97164a5774df6d0d1f52852ec0242f5"
+    },
+    {
+      "Name": "collapsible",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:17.2469237Z",
+      "IsCustomized": false,
+      "Hash": "7306f53d569da330e984890f64d6a89e80b2eaff0143f4e3f06806faaa86c244"
+    },
+    {
+      "Name": "sidebar-models",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5110674Z",
+      "IsCustomized": false,
+      "Hash": "4bdb75f39734c6869f0800b061f5a825497aa489bd900fbb32660e5dcf432833"
+    },
+    {
+      "Name": "sidebar-provider",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5117271Z",
+      "IsCustomized": false,
+      "Hash": "747968ecbe8324ad1ddeaa306011863c3fc5511b9adc7782f9f83fd5432aa418"
+    },
+    {
+      "Name": "sidebar-header",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5119102Z",
+      "IsCustomized": false,
+      "Hash": "5df97f625ded1be06a97ac7fa16f82c8a5e7b4a640eba644bcccbe868baec222"
+    },
+    {
+      "Name": "sidebar-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5120536Z",
+      "IsCustomized": false,
+      "Hash": "0bc8eccc9127190354dc7e848bbd9c7434378af38c8a67c87192d766f09933ce"
+    },
+    {
+      "Name": "sidebar-footer",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5121944Z",
+      "IsCustomized": false,
+      "Hash": "ba3a78196c076a2e5b36e067afdbfe78a0045a50ab78fca44b221b0a81a7a5bd"
+    },
+    {
+      "Name": "sidebar-group",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5123305Z",
+      "IsCustomized": false,
+      "Hash": "b97ebeeafb5fe383d01e68f69d97eda1069e129c0c6c4bba36b531cca070c788"
+    },
+    {
+      "Name": "sidebar-group-label",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5124656Z",
+      "IsCustomized": false,
+      "Hash": "9bdea257d140386e4a8f08c1f3495b960ffd06dfb3805a6d6f0de47b0b02c803"
+    },
+    {
+      "Name": "sidebar-group-content",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5125942Z",
+      "IsCustomized": false,
+      "Hash": "e4ed77594d32a20e084e73ea526a8d3655b3ce8e18d4722560f74e70b869a8e9"
+    },
+    {
+      "Name": "sidebar-menu",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5148123Z",
+      "IsCustomized": false,
+      "Hash": "9ea199cb9993369a2b4c0f66eedaafe6236bf0b2db963fa9419c39540a7a7743"
+    },
+    {
+      "Name": "sidebar-menu-item",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5149526Z",
+      "IsCustomized": false,
+      "Hash": "3ae613316f911b815eb31ea974ed085ab25685b3831d2fe131e52f82a69808d6"
+    },
+    {
+      "Name": "sidebar-menu-button",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5150887Z",
+      "IsCustomized": false,
+      "Hash": "aaa5606ae702f568ff2f7f19dc179c84acc7e0ac61093e5066984225d9bba285"
+    },
+    {
+      "Name": "sidebar-menu-sub",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5152116Z",
+      "IsCustomized": false,
+      "Hash": "6e7987df5fd893cfd5d15f2008806e7f3dd64581f19589a40e024d560df0b927"
+    },
+    {
+      "Name": "sidebar-menu-sub-item",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5153346Z",
+      "IsCustomized": false,
+      "Hash": "1282c443eef85b03283222a47f575a381a1ca1263c388c521e772584a95c650e"
+    },
+    {
+      "Name": "sidebar-menu-sub-button",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.51549Z",
+      "IsCustomized": false,
+      "Hash": "58582e2ed38fc03a86a09149c15132daab63d3901e930e83b1280a7843e7e41d"
+    },
+    {
+      "Name": "sidebar-menu-action",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5156308Z",
+      "IsCustomized": false,
+      "Hash": "5be21428e1353f9a3b7f2e827a9d9c97e9fd96155bb2d19512de482593a850e6"
+    },
+    {
+      "Name": "sidebar-menu-badge",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5159037Z",
+      "IsCustomized": false,
+      "Hash": "bc4a9bfa274da1efe056de6b838f8a6826ac82d2d13c0f1129937606543289df"
+    },
+    {
+      "Name": "sidebar-separator",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5161173Z",
+      "IsCustomized": false,
+      "Hash": "5c242166ade3aae6be5a98dc404c1f4f22f0c8738bd60cf744c7a29b12333257"
+    },
+    {
+      "Name": "sidebar-trigger",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5163037Z",
+      "IsCustomized": false,
+      "Hash": "ba82b83e1119495c77d12f0ac92b16a7a672d5aca5713647e047e5093a4a3ce8"
+    },
+    {
+      "Name": "sidebar-inset",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5164254Z",
+      "IsCustomized": false,
+      "Hash": "f7dc16e3cebbe43700f11a3e105da56b8c31904aecd835c94cdb1a6ed76d0f28"
+    },
+    {
+      "Name": "sidebar-rail",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5165524Z",
+      "IsCustomized": false,
+      "Hash": "f117e643d448c22be72ac570db8bc3f2dba159ee6bf508a3cd0afbb70f57e7d5"
+    },
+    {
+      "Name": "sidebar",
+      "Version": "0.4.2",
+      "InstalledAt": "2026-12-22T03:34:28.5168269Z",
+      "IsCustomized": false,
+      "Hash": "b891bbb53ec3d8dc88be46c5303989bdfb7c822db4ab7bf82b1bc301c773c940"
     }
   ],
   "ProjectType": 3

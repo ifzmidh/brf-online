@@ -26,7 +26,7 @@
     <div class="grid gap-4 md:grid-cols-2">
         <Field Label="Penanggung Jawab Permintaan Solusi (HRIS)"
                Required="true"
-               Description="Menampilkan pegawai HRIS dengan level minimal Manager."
+               Description="*Menampilkan pegawai HRIS dengan level minimal Manager."
                Error="@(ErrorFor("description.owner.name") ?? ErrorFor("description.owner.level"))"
                Class="md:col-span-2">
             <Select Value="@SelectedOwnerId"
@@ -165,20 +165,43 @@
     private HrisEmployee? _selectedOwner;
     private HrisEmployee? _selectedPic;
     private List<LookupItem> _selectedBusinessProcesses = [];
+    private string? _lastOwnerId;
+    private string? _lastPicId;
+    private LookupData? _lastLookups;
+    private List<string>? _lastProcessIds;
+    private int _lastProcessCount = -1;
 
     protected override void OnParametersSet()
     {
-        _selectedOwner = string.IsNullOrEmpty(SelectedOwnerId)
-            ? null
-            : OwnerEmployees.FirstOrDefault(e => e.Id == SelectedOwnerId);
-        _selectedPic = string.IsNullOrEmpty(SelectedPicId)
-            ? null
-            : Lookups.HrisEmployees.FirstOrDefault(e => e.Id == SelectedPicId);
+        if (!string.Equals(_lastOwnerId, SelectedOwnerId, StringComparison.Ordinal) || !ReferenceEquals(_lastLookups, Lookups))
+        {
+            _lastOwnerId = SelectedOwnerId;
+            _selectedOwner = string.IsNullOrEmpty(SelectedOwnerId)
+                ? null
+                : OwnerEmployees.FirstOrDefault(e => e.Id == SelectedOwnerId);
+        }
 
-        var selectedIds = new HashSet<string>(Model.Description.BusinessProcessIds, StringComparer.Ordinal);
-        _selectedBusinessProcesses = Lookups.BusinessProcesses
-            .Where(bp => selectedIds.Contains(bp.Id))
-            .ToList();
+        if (!string.Equals(_lastPicId, SelectedPicId, StringComparison.Ordinal) || !ReferenceEquals(_lastLookups, Lookups))
+        {
+            _lastPicId = SelectedPicId;
+            _selectedPic = string.IsNullOrEmpty(SelectedPicId)
+                ? null
+                : Lookups.HrisEmployees.FirstOrDefault(e => e.Id == SelectedPicId);
+        }
+
+        var currentIds = Model.Description.BusinessProcessIds;
+        if (!ReferenceEquals(_lastLookups, Lookups) ||
+            !ReferenceEquals(_lastProcessIds, currentIds) ||
+            _lastProcessCount != currentIds.Count)
+        {
+            _lastLookups = Lookups;
+            _lastProcessIds = currentIds;
+            _lastProcessCount = currentIds.Count;
+            var selectedIds = new HashSet<string>(currentIds, StringComparer.Ordinal);
+            _selectedBusinessProcesses = Lookups.BusinessProcesses
+                .Where(bp => selectedIds.Contains(bp.Id))
+                .ToList();
+        }
     }
 
     private Task OnBusinessProcessesChanged(List<LookupItem> selected)

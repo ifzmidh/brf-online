@@ -28,6 +28,12 @@ public sealed class MockBrfApiClient : IBrfApiClient
     public Task<ApiResult<LookupData>> GetLookupsAsync(CancellationToken ct = default)
         => _store.GetLookupsAsync(ct);
 
+    public Task<ApiResult<BrfDashboardSummary>> GetDashboardSummaryAsync(CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(_store.GetDashboardSummary(_auth.CurrentUser));
+    }
+
     public Task<ApiResult<PagedResult<Brf>>> GetBrfsAsync(BrfListQuery query, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
@@ -73,7 +79,7 @@ public sealed class MockBrfApiClient : IBrfApiClient
     public Task<ApiResult<BrfScore?>> GetScoreAsync(Guid brfId, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        return Task.FromResult(_store.GetScore(brfId));
+        return Task.FromResult(_store.GetScore(brfId, _auth.CurrentUser));
     }
 
     public Task<ApiResult<BrfScore>> SaveScoreAsync(Guid brfId, BrfScore score, CancellationToken ct = default)

@@ -2,7 +2,6 @@
 @attribute [Authorize(Policy = Permissions.RankingRead)]
 @using System.Text
 @inject IBrfApiClient ApiClient
-@inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject SonnerService Sonner
 
@@ -17,7 +16,7 @@
             </p>
         </div>
         <Button Variant="ButtonVariant.Outline" Class="gap-1.5" Disabled="@(_items.Count == 0)" OnClick="ExportCsvAsync">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
+            <Blazicon Svg="Lucide.Download" class="h-4 w-4" />
             <span>Ekspor CSV</span>
         </Button>
     </div>
@@ -104,14 +103,18 @@
                 <TableBody>
                     @foreach (var item in _items)
                     {
-                        <TableRow @key="item.BrfId" Class="cursor-pointer" @onclick="@(() => Nav.NavigateTo(AppRoutes.BrfDetailUrl(item.BrfId)))">
+                        <TableRow @key="item.BrfId">
                             <TableCell Class="text-center">
                                 <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
                                     @item.Rank
                                 </span>
                             </TableCell>
                             <TableCell Class="font-mono text-xs whitespace-nowrap">@(item.DocumentNumber ?? "-")</TableCell>
-                            <TableCell Class="font-medium text-foreground hover:text-primary">@item.Title</TableCell>
+                            <TableCell Class="font-medium">
+                                <a href="@AppRoutes.BrfDetailUrl(item.BrfId)" class="text-foreground hover:text-primary hover:underline">
+                                    @item.Title
+                                </a>
+                            </TableCell>
                             <TableCell Class="text-xs whitespace-nowrap">@item.Department</TableCell>
                             <TableCell Class="text-xs whitespace-nowrap">@item.RequestType</TableCell>
                             <TableCell>
@@ -144,7 +147,19 @@
 </div>
 
 @code {
-    private static readonly string[] TargetYears = Enumerable.Range(DateTime.Today.Year, 6).Select(static y => y.ToString()).ToArray();
+    private static (int Year, string[] Years) _targetYearsCache;
+    private static string[] TargetYears
+    {
+        get
+        {
+            var currentYear = DateTime.Today.Year;
+            if (_targetYearsCache.Year != currentYear || _targetYearsCache.Years is null)
+            {
+                _targetYearsCache = (currentYear, Enumerable.Range(currentYear, 6).Select(static y => y.ToString()).ToArray());
+            }
+            return _targetYearsCache.Years;
+        }
+    }
 
     private readonly RankingQuery _query = new();
     private LookupData _lookups = new();

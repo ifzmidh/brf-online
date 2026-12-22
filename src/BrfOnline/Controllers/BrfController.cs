@@ -48,22 +48,21 @@ public sealed class BrfController(BrfStore store) : ApiControllerBase
     public IActionResult SaveConclusion(Guid id, [FromBody] Conclusion payload)
         => ToActionResult(store.SaveConclusion(id, payload, CurrentActor));
 
+    [HttpGet("summary")]
+    [Authorize(Policy = "BrfReadAny")]
+    public IActionResult GetSummary()
+        => ToActionResult(store.GetDashboardSummary(CurrentActor));
+
     [HttpGet("{id:guid}/pdf")]
     [Authorize(Policy = Permissions.PdfExport)]
     public async Task<IActionResult> ExportPdf(Guid id, CancellationToken ct)
     {
-        var pdfRes = await store.GetPdfAsync(id, CurrentActor, ct);
+        var pdfRes = await store.GetPdfFileAsync(id, CurrentActor, ct);
         if (!pdfRes.IsSuccess || pdfRes.Data is null)
         {
             return ToActionResult(pdfRes);
         }
 
-        var brfRes = store.GetBrf(id, CurrentActor);
-        var docNumber = brfRes.Data?.DocumentNumber;
-        var fileName = string.IsNullOrWhiteSpace(docNumber)
-            ? $"BRF-Draft-{id.ToString()[..8]}.pdf"
-            : $"{docNumber.Replace('/', '-')}.pdf";
-
-        return File(pdfRes.Data, "application/pdf", fileName);
+        return File(pdfRes.Data.Bytes, "application/pdf", pdfRes.Data.FileName);
     }
 }

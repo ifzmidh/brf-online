@@ -82,15 +82,22 @@ public sealed class BrfFinalValidator : AbstractValidator<Brf>
             .NotEmpty().WithMessage("Jumlah pengguna solusi wajib dipilih.");
 
         // Langkah 6: Estimasi Pelaksanaan & Komentar
-        var minYear = DateTime.Today.Year;
-        var maxYear = minYear + 5;
-
         RuleFor(x => x.Estimation.TargetQuarter)
             .NotNull().WithMessage("Quarter target wajib dipilih.")
             .InclusiveBetween(1, 4).WithMessage("Quarter target harus Q1-Q4.");
         RuleFor(x => x.Estimation.TargetYear)
             .NotNull().WithMessage("Tahun target wajib dipilih.")
-            .InclusiveBetween(minYear, maxYear).WithMessage($"Tahun target harus antara {minYear} dan {maxYear}.");
+            .Must(year =>
+            {
+                if (!year.HasValue) return false;
+                var minYear = DateTime.Today.Year;
+                return year.Value >= minYear && year.Value <= minYear + 5;
+            })
+            .WithMessage(_ =>
+            {
+                var minYear = DateTime.Today.Year;
+                return $"Tahun target harus antara {minYear} dan {minYear + 5}.";
+            });
         RuleFor(x => x.Estimation.AvailableBudget)
             .NotNull().WithMessage("Dana yang dapat digunakan wajib diisi.")
             .GreaterThanOrEqualTo(0).WithMessage("Dana yang dapat digunakan tidak boleh negatif.");

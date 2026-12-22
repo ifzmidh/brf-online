@@ -2,15 +2,15 @@ using Microsoft.AspNetCore.Components.Authorization;
 using BrfOnline.Auth;
 using BrfOnline.Models;
 using BrfOnline.Routing;
-using BrfModel = BrfOnline.Models.Brf;
 
 namespace BrfOnline.Views.Dashboard;
 
 public partial class Index
 {
     private bool _loading = true;
+    private bool _disposed;
     private string? _error;
-    private List<BrfModel> _topBrfs = [];
+    private List<BrfDashboardSummaryItem> _topBrfs = [];
     private List<DashboardStat> _stats = [];
     private List<string> _updates = [];
 
@@ -49,11 +49,19 @@ public partial class Index
 
     private async void OnAuthenticationStateChanged(Task<AuthenticationState> _)
     {
-        await InvokeAsync(async () =>
+        if (_disposed) return;
+        try
         {
-            await LoadAsync();
-            StateHasChanged();
-        });
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private async Task LoadAsync()
@@ -61,13 +69,7 @@ public partial class Index
         _loading = true;
         _error = null;
 
-        var result = await ApiClient.GetBrfsAsync(new BrfListQuery
-        {
-            Page = 1,
-            PageSize = 100,
-            SortBy = "updatedAt",
-            SortDir = "desc"
-        });
+        var result = await ApiClient.GetDashboardSummaryAsync();
 
         if (!result.IsSuccess || result.Data is null)
         {
@@ -76,41 +78,16 @@ public partial class Index
             return;
         }
 
-        BuildDashboardData(result.Data.Items);
+        BuildDashboardData(result.Data);
         _loading = false;
     }
 
-    private void BuildDashboardData(List<BrfModel> brfs)
+    private void BuildDashboardData(BrfDashboardSummary summary)
     {
-        var drafts = 0;
-        var finals = 0;
-        var reviewed = 0;
-        var scored = 0;
-        decimal scoreSum = 0;
-        var scoreCount = 0;
-        BrfModel? latest = null;
-
-        foreach (var item in brfs)
-        {
-            switch (item.Status)
-            {
-                case BrfStatus.Draft: drafts++; break;
-                case BrfStatus.Final: finals++; break;
-                case BrfStatus.Reviewed: reviewed++; break;
-                case BrfStatus.Scored: scored++; break;
-            }
-
-            if (item.TotalScore.HasValue)
-            {
-                scoreSum += item.TotalScore.Value;
-                scoreCount++;
-            }
-
-            if (latest is null || item.UpdatedAt > latest.UpdatedAt)
-            {
-                latest = item;
-            }
-        }
+        var drafts = summary.DraftCount;
+        var finals = summary.FinalCount;
+        var reviewed = summary.ReviewedCount;
+        var scored = summary.ScoredCount;
 
         var user = AuthProvider.CurrentUser;
         var canReview = user.Permissions.Contains(Permissions.ConclusionWrite);
@@ -118,7 +95,7 @@ public partial class Index
 
         _stats = user.Role == "Pemohon"
             ? [
-                new("Total Pengajuan", brfs.Count),
+                new("Total Pengajuan", summary.TotalCount),
                 new("Draft", drafts),
                 new("Menunggu Review", finals),
                 new("Selesai", reviewed + scored)
@@ -142,10 +119,10 @@ public partial class Index
                 new("Menunggu Penilaian", reviewed),
                 new("Sudah Dinilai", scored),
                 new("Total BRF Final", finals + reviewed + scored),
-                new("Skor Rata-rata", scoreCount == 0 ? 0 : (int)Math.Round(scoreSum / scoreCount))
+                new("Skor Rata-rata", summary.AverageScore)
             ]
             : [
-                new("Total BRF", brfs.Count),
+                new("Total BRF", summary.TotalCount),
                 new("Menunggu Review", finals),
                 new("Reviewed", reviewed),
                 new("Scored", scored)
@@ -163,24 +140,12 @@ public partial class Index
             if (canScore && reviewed > 0) updates.Add($"{reviewed} BRF siap untuk penilaian.");
         }
 
-        if (latest is not null && updates.Count < 4)
+        if (!string.IsNullOrWhiteSpace(summary.LatestTitle) && summary.LatestUpdatedAt.HasValue && updates.Count < 4)
         {
-            updates.Add($"Pembaruan terbaru: {latest.Title} ({latest.UpdatedAt.ToLocalTime():dd MMM HH:mm}).");
+            updates.Add($"Pembaruan terbaru: {summary.LatestTitle} ({summary.LatestUpdatedAt.Value.ToLocalTime():dd MMM HH:mm}).");
         }
         _updates = updates;
-
-        _topBrfs = (canReview || canScore)
-            ? brfs.OrderBy(static x => x.Status switch
-                {
-                    BrfStatus.Final => 0,
-                    BrfStatus.Reviewed => 1,
-                    BrfStatus.Scored => 2,
-                    _ => 3
-                })
-                .ThenByDescending(static x => x.UpdatedAt)
-                .Take(5)
-                .ToList()
-            : brfs.Take(5).ToList();
+        _topBrfs = summary.TopBrfs;
     }
 
     private void NavigateToCreateBrf() => Nav.NavigateTo(AppRoutes.BrfCreate);
@@ -188,6 +153,7 @@ public partial class Index
 
     public void Dispose()
     {
+        _disposed = true;
         AuthProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
     }
 

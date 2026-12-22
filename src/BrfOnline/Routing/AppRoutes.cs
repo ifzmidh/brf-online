@@ -17,6 +17,10 @@ public static class AppRoutes
     public const string BrfEdit = "/brf/{Id:guid}/edit";
     public const string Ranking = "/ranking";
     public const string AdminCriteria = "/admin/criteria";
+    public const string MasterData = "/masterdata";
+    public const string MasterDataDepartments = "/masterdata/departments";
+    public const string MasterDataRoles = "/masterdata/roles";
+
     public const string Forbidden = "/403";
     public const string NotFound = "/not-found";
 

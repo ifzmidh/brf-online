@@ -13,9 +13,7 @@
                         @onclick="PreviousPage"
                         disabled="@(CurrentPage <= 1)"
                         class="@Shell.Cn("inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring h-9 px-2.5 py-2 gap-1 sm:px-4 sm:pl-2.5", CurrentPage <= 1 ? "pointer-events-none opacity-50" : "hover:bg-accent hover:text-accent-foreground")">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                    </svg>
+                    <Blazicon Svg="Lucide.ChevronLeft" class="h-4 w-4" />
                     <span class="hidden sm:inline">Previous</span>
                 </button>
             </li>
@@ -38,9 +36,7 @@
                         disabled="@(CurrentPage >= TotalPages)"
                         class="@Shell.Cn("inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring h-9 px-2.5 py-2 gap-1 sm:px-4 sm:pr-2.5", CurrentPage >= TotalPages ? "pointer-events-none opacity-50" : "hover:bg-accent hover:text-accent-foreground")">
                     <span class="hidden sm:inline">Next</span>
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
+                    <Blazicon Svg="Lucide.ChevronRight" class="h-4 w-4" />
                 </button>
             </li>
         </ul>
