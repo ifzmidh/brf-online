@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace BrfOnline.Auth;
@@ -7,13 +8,15 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
 {
     private const string StorageKey = "brf-mock-user-id";
     private readonly IJSRuntime _js;
+    private readonly ILogger<MockAuthenticationStateProvider>? _logger;
     private MockUser _currentUser = MockUsers.Default;
     private AuthenticationState? _cachedState;
     private bool _initialized;
 
-    public MockAuthenticationStateProvider(IJSRuntime js)
+    public MockAuthenticationStateProvider(IJSRuntime js, ILogger<MockAuthenticationStateProvider>? logger = null)
     {
         _js = js;
+        _logger = logger;
     }
 
     public MockUser CurrentUser => _currentUser;
@@ -31,9 +34,9 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
                     _currentUser = MockUsers.FindById(savedId);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Abaikan jika JS interop belum tersedia (mis. saat unit test / prerender)
+                _logger?.LogDebug(ex, "JS interop belum tersedia saat membaca mock auth state.");
             }
             _cachedState = new AuthenticationState(MockUsers.BuildPrincipal(_currentUser));
         }
@@ -48,11 +51,11 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
         try
         {
             await _js.InvokeVoidAsync("localStorage.setItem", StorageKey, _currentUser.Id);
-            await _js.InvokeVoidAsync("eval", $"document.cookie='{MockAuthHandler.CookieName}={_currentUser.Id};path=/;SameSite=Lax'");
+            await _js.InvokeVoidAsync("brfInterop.setCookie", MockAuthHandler.CookieName, _currentUser.Id);
         }
-        catch
+        catch (Exception ex)
         {
-            // Abaikan jika JS interop tidak tersedia
+            _logger?.LogDebug(ex, "JS interop belum tersedia saat menyimpan mock auth state.");
         }
         NotifyAuthenticationStateChanged(Task.FromResult(_cachedState));
     }

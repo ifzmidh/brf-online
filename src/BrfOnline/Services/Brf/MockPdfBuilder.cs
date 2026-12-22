@@ -44,15 +44,20 @@ internal static class MockPdfBuilder
                 return;
             }
 
+            var configMap = configs is { Count: > 0 }
+                ? configs.ToDictionary(static c => c.Key, static c => c.Label, StringComparer.Ordinal)
+                : null;
+            var itemMap = items.ToDictionary(static x => x.Key, StringComparer.Ordinal);
+
             var keys = configs is { Count: > 0 }
-                ? configs.Select(c => c.Key).Union(items.Select(i => i.Key)).ToList()
-                : items.Select(i => i.Key).ToList();
+                ? configs.Select(static c => c.Key).Union(items.Select(static i => i.Key)).ToList()
+                : items.Select(static i => i.Key).ToList();
 
             for (var i = 0; i < keys.Count; i++)
             {
                 var key = keys[i];
-                var qLabel = configs?.FirstOrDefault(c => c.Key == key)?.Label ?? key;
-                var item = items.FirstOrDefault(x => x.Key == key);
+                var qLabel = configMap is not null && configMap.TryGetValue(key, out var lbl) ? lbl : key;
+                itemMap.TryGetValue(key, out var item);
                 var ansText = item?.Answer switch
                 {
                     true => "Ya",
@@ -90,8 +95,9 @@ internal static class MockPdfBuilder
         AddWrapped("PIC", $"{OrDash(brf.Description.Pic.Name)} | {OrDash(brf.Description.Pic.Email)} | {OrDash(brf.Description.Pic.Phone)}");
         AddWrapped("Target Solusi yang Diusulkan", brf.Description.ProposedTarget);
 
+        var processMap = lookups?.BusinessProcesses.ToDictionary(static p => p.Id, static p => p.Name, StringComparer.Ordinal);
         var procNames = brf.Description.BusinessProcessIds
-            .Select(id => lookups?.BusinessProcesses.FirstOrDefault(p => p.Id == id)?.Name ?? id)
+            .Select(id => processMap is not null && processMap.TryGetValue(id, out var name) ? name : id)
             .ToList();
         AddWrapped("Mendukung Proses Bisnis (RASCI)", procNames.Count > 0 ? string.Join("; ", procNames) : "-");
 
@@ -208,15 +214,18 @@ internal static class MockPdfBuilder
         }
 
         var pdf = new StringBuilder();
-        pdf.Append("%PDF-1.4\n");
-        var offsets = new List<int> { 0 };
+        const string header = "%PDF-1.4\n";
+        pdf.Append(header);
+        var currentOffset = header.Length;
+        var offsets = new List<int>(objects.Count + 1) { 0 };
         foreach (var obj in objects)
         {
-            offsets.Add(Encoding.ASCII.GetByteCount(pdf.ToString()));
+            offsets.Add(currentOffset);
+            currentOffset += Encoding.ASCII.GetByteCount(obj);
             pdf.Append(obj);
         }
 
-        var xrefPos = Encoding.ASCII.GetByteCount(pdf.ToString());
+        var xrefPos = currentOffset;
         pdf.Append($"xref\n0 {objects.Count + 1}\n");
         pdf.Append("0000000000 65535 f \n");
         for (var i = 1; i < offsets.Count; i++)

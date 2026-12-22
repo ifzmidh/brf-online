@@ -30,6 +30,30 @@ public class RankingQuery
     public string? RequestType { get; set; }
 }
 
+public sealed class BrfDashboardSummaryItem
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Department { get; set; } = string.Empty;
+    public DateOnly FillDate { get; set; }
+    public BrfStatus Status { get; set; }
+}
+
+public sealed class BrfDashboardSummary
+{
+    public int TotalCount { get; set; }
+    public int DraftCount { get; set; }
+    public int FinalCount { get; set; }
+    public int ReviewedCount { get; set; }
+    public int ScoredCount { get; set; }
+    public int AverageScore { get; set; }
+    public string? LatestTitle { get; set; }
+    public DateTime? LatestUpdatedAt { get; set; }
+    public List<BrfDashboardSummaryItem> TopBrfs { get; set; } = [];
+}
+
+public sealed record PdfFileResult(byte[] Bytes, string FileName);
+
 public class ProblemDetailsError
 {
     public string? Title { get; set; }

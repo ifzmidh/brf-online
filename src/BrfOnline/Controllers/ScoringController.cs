@@ -13,7 +13,7 @@ public sealed class ScoringController(BrfStore store) : ApiControllerBase
     [HttpGet]
     [Authorize(Policy = "BrfReadAny")]
     public IActionResult GetScore(Guid brfId)
-        => ToActionResult(store.GetScore(brfId));
+        => ToActionResult(store.GetScore(brfId, CurrentActor));
 
     [HttpPut]
     [Authorize(Policy = Permissions.ScoreWrite)]
