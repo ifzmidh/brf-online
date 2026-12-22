@@ -46,7 +46,8 @@ public static class MockUsers
     private static readonly string[] AdminPermissions =
     [
         ..BusinessSolutionPermissions,
-        Permissions.CriteriaManage
+        Permissions.CriteriaManage,
+        Permissions.MasterDataAccess
     ];
 
     public static readonly IReadOnlyList<MockUser> All =
