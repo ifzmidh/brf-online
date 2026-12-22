@@ -103,6 +103,7 @@
 
     [SupplyParameterFromQuery(Name = "email")] public string? Email { get; set; }
     [SupplyParameterFromQuery(Name = "flow")] public string? Flow { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
 
     private string _otp = string.Empty;
     private string _newPassword = string.Empty;
@@ -171,7 +172,8 @@
                 string.Equals(u.Email, DisplayEmail, StringComparison.OrdinalIgnoreCase)) ?? MockUsers.Default;
             await AuthProvider.SwitchUserAsync(matched.Id);
             Sonner.Success("Login OTP berhasil", $"Selamat datang, {matched.Name} ({matched.Role})");
-            Nav.NavigateTo(AppRoutes.Home);
+            var destination = AppRoutes.IsSafeLocalReturnUrl(ReturnUrl) ? ReturnUrl! : AppRoutes.Home;
+            Nav.NavigateTo(destination);
             return;
         }
 

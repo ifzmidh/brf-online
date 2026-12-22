@@ -65,7 +65,7 @@
         <div class="max-h-60 space-y-1.5 overflow-y-auto pr-1">
             @foreach (var user in MockUsers.All)
             {
-                var isCurrent = user.Id == AuthProvider.CurrentUser.Id;
+                var isCurrent = AuthProvider.IsAuthenticated && user.Id == AuthProvider.CurrentUser.Id;
                 <button @key="user.Id"
                         type="button"
                         disabled="@_submitting"
@@ -96,6 +96,8 @@
 </Card>
 
 @code {
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+
     private string _email = MockUsers.Default.Email;
     private string _password = string.Empty;
     private string? _error;
@@ -140,7 +142,7 @@
         _submitting = false;
 
         Sonner.Info("Kode OTP terkirim (Demo)", $"Masukkan kode 123456 untuk {user.Email}");
-        Nav.NavigateTo(AppRoutes.VerifyOtpUrl(user.Email, "login"));
+        Nav.NavigateTo(AppRoutes.VerifyOtpUrl(user.Email, "login", ReturnUrl));
     }
 
     private static BadgeVariant GetRoleBadgeVariant(string role) => role switch

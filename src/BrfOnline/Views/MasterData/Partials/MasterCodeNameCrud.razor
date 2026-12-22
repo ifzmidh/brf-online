@@ -1,0 +1,446 @@
+@implements IDisposable
+@inject SonnerService Sonner
+
+<div class="space-y-6">
+    <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">@Title</h1>
+            <p class="mt-1 text-sm text-muted-foreground">@Subtitle</p>
+        </div>
+        <Button Class="gap-1.5" OnClick="OpenCreateDialog">
+            <Blazicon Svg="Lucide.Plus" class="h-4 w-4" />
+            <span>Tambah @EntityName</span>
+        </Button>
+    </div>
+
+    <Card>
+        <CardContent Class="pt-6">
+            <div class="grid gap-3 sm:grid-cols-3">
+                <div class="sm:col-span-2">
+                    <Input Value="@(_query.Search ?? "")" ValueChanged="OnSearchChanged"
+                           Placeholder="@($"Cari kode, nama, atau deskripsi {EntityName.ToLowerInvariant()}...")" />
+                </div>
+                <Select Value="@_statusFilter" ValueChanged="OnStatusChanged">
+                    <option value="">Semua Status</option>
+                    <option value="true">Aktif</option>
+                    <option value="false">Nonaktif</option>
+                </Select>
+            </div>
+        </CardContent>
+    </Card>
+
+    @if (_loading)
+    {
+        <Card>
+            <CardContent Class="space-y-3 pt-6">
+                @for (var i = 0; i < 5; i++)
+                {
+                    <Skeleton @key="i" Class="h-10 w-full" />
+                }
+            </CardContent>
+        </Card>
+    }
+    else if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <Alert Variant="AlertVariant.Destructive" Title="@($"Gagal memuat {EntityName.ToLowerInvariant()}")">
+            <p>@_error</p>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
+        </Alert>
+    }
+    else if (_result is null || _result.Items.Count == 0)
+    {
+        <EmptyState Title="@($"Belum ada data {EntityName.ToLowerInvariant()}")"
+                    Description="Tambahkan data baru atau ubah kata kunci pencarian."
+                    Class="rounded-xl border border-dashed bg-card/50">
+            <Action>
+                <Button Class="gap-1.5" OnClick="OpenCreateDialog">
+                    <Blazicon Svg="Lucide.Plus" class="h-4 w-4" />
+                    <span>Tambah @EntityName</span>
+                </Button>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <Card Class="overflow-hidden">
+            <Table>
+                <TableHeader Class="bg-muted/40">
+                    <TableRow Class="hover:bg-transparent">
+                        <TableHead Class="w-32">Nomer</TableHead>
+                        <TableHead Class="w-32">Kode</TableHead>
+                        <TableHead>Nama</TableHead>
+                        <TableHead>Deskripsi</TableHead>
+                        <TableHead Class="w-28">Status</TableHead>
+                        <TableHead Class="w-24 text-right">Aksi</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    @foreach (var item in _result.Items)
+                    {
+                        <TableRow @key="item.Id">
+                            <TableCell Class="font-mono text-xs font-semibold whitespace-nowrap">@(_result.Items.IndexOf(item) +
+                                                        1)</TableCell>
+                                <TableCell Class="font-mono text-xs font-semibold whitespace-nowrap">@item.Code</TableCell>
+                                <TableCell Class="font-medium">@item.Name</TableCell>
+                                <TableCell Class="max-w-md text-sm text-muted-foreground">
+                                    @(string.IsNullOrWhiteSpace(item.Description) ? "-" : item.Description)</TableCell>
+                                    <TableCell Class="whitespace-nowrap">
+                                        <Badge Variant="@(item.IsActive ? BadgeVariant.Default : BadgeVariant.Secondary)">
+                                            @(item.IsActive ? "Aktif" : "Nonaktif")
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell Class="text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center justify-end gap-1">
+                                            <Tooltip>
+                                                <Trigger>
+                                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="h-8 w-8"
+                                                            aria-label="Edit" OnClick="@(() => OpenEditDialog(item))">
+                                                        <Blazicon Svg="Lucide.SquarePen" class="h-4 w-4" />
+                                                    </Button>
+                                                </Trigger>
+                                                <Content><span class="whitespace-nowrap text-xs">Edit @EntityName</span></Content>
+                                            </Tooltip>
+                                            <Tooltip>
+                                                <Trigger>
+                                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon"
+                                                            Class="h-8 w-8 text-destructive hover:text-destructive" aria-label="Hapus"
+                                                            OnClick="@(() => ConfirmDelete(item))">
+                                                        <Blazicon Svg="Lucide.Trash" class="h-4 w-4" />
+                                                    </Button>
+                                                </Trigger>
+                                                <Content><span class="whitespace-nowrap text-xs">Hapus @EntityName</span></Content>
+                                            </Tooltip>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            }
+                        </TableBody>
+                    </Table>
+                </Card>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs text-muted-foreground">
+                        Halaman <span class="font-medium text-foreground">@_result.Page</span> dari <span
+                        class="font-medium text-foreground">@_result.TotalPages</span> (@_result.TotalCount total data)
+                    </p>
+                    <Pagination Class="mx-0 w-auto" CurrentPage="_result.Page" TotalPages="_result.TotalPages"
+                                CurrentPageChanged="OnPageChanged" />
+                </div>
+            }
+        </div>
+
+        <Dialog @bind-Open="_dialogOpen">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>@(_editingId.HasValue ? $"Edit {EntityName}" : $"Tambah {EntityName}")</DialogTitle>
+                    <DialogDescription>Lengkapi kode, nama, dan status aktif @EntityName.ToLowerInvariant().</DialogDescription>
+                </DialogHeader>
+
+                <div class="space-y-4">
+                    @if (!string.IsNullOrWhiteSpace(_formError))
+                    {
+                        <Alert Variant="AlertVariant.Destructive" Title="Gagal menyimpan">
+                            @_formError
+                        </Alert>
+                    }
+
+                    <Field Label="Kode" Required="true" Error="@GetFieldError("code")">
+                        <Input Value="@_formCode" ValueChanged="v => _formCode = v" Placeholder="@CodePlaceholder" />
+                    </Field>
+
+                    <Field Label="Nama" Required="true" Error="@GetFieldError("name")">
+                        <Input Value="@_formName" ValueChanged="v => _formName = v" Placeholder="@NamePlaceholder" />
+                    </Field>
+
+                    <Field Label="Deskripsi">
+                        <Textarea Value="@(_formDescription ?? "")" ValueChanged="v => _formDescription = v" rows="2"
+                                  Class="min-h-16" Placeholder="Keterangan tambahan (opsional)..." />
+                    </Field>
+
+                    <div class="flex items-center justify-between rounded-md border px-3 py-2.5">
+                        <div>
+                            <p class="text-sm font-medium">Status Aktif</p>
+                            <p class="text-xs text-muted-foreground">Nonaktifkan jika tidak lagi digunakan pada pilihan baru.
+                            </p>
+                        </div>
+                        <Switch @bind-Checked="_formIsActive" />
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button Variant="ButtonVariant.Outline" Disabled="_saving"
+                            OnClick="() => _dialogOpen = false">Batal</Button>
+                    <Button IsLoading="_saving" OnClick="SaveAsync">Simpan</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        <AlertDialog @bind-IsOpen="_deleteDialogOpen">
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Hapus @EntityName?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        @EntityName "@_deleteTarget?.Name" (@_deleteTarget?.Code) akan dihapus permanen.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <Button Variant="ButtonVariant.Outline" Disabled="_deleting"
+                            OnClick="() => _deleteDialogOpen = false">Batal</Button>
+                    <Button Variant="ButtonVariant.Destructive" IsLoading="_deleting" OnClick="ExecuteDeleteAsync">Ya,
+                        Hapus</Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+@code {
+    public sealed record LookupRow(Guid Id, string Code, string Name, string? Description, bool IsActive);
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Subtitle { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string EntityName { get; set; } = string.Empty;
+    [Parameter] public string CodePlaceholder { get; set; } = "Contoh: CODE";
+    [Parameter] public string NamePlaceholder { get; set; } = "Masukkan nama...";
+
+    [Parameter, EditorRequired]
+    public Func<MasterDataQuery, CancellationToken, Task<ApiResult<PagedResult<LookupRow>>>>
+LoadPage
+    { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public Func<string, string, string?, bool, CancellationToken, Task<ApiResult<LookupRow>>>
+CreateItem
+    { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public Func<Guid, string, string, string?, bool, CancellationToken,
+Task<ApiResult<LookupRow>>> UpdateItem
+    { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public Func<Guid, CancellationToken, Task<ApiResult<bool>>> DeleteItem { get; set; } =
+default!;
+
+    private readonly MasterDataQuery _query = new() { PageSize = 10 };
+    private PagedResult<LookupRow>? _result;
+    private string? _statusFilter;
+    private bool _loading = true;
+    private string? _error;
+    private CancellationTokenSource? _searchDebounce;
+    private readonly CancellationTokenSource _lifetimeCts = new();
+
+    private bool _dialogOpen;
+    private bool _saving;
+    private Guid? _editingId;
+    private string _formCode = string.Empty;
+    private string _formName = string.Empty;
+    private string? _formDescription;
+    private bool _formIsActive = true;
+    private string? _formError;
+    private Dictionary<string, string[]> _fieldErrors = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool _deleteDialogOpen;
+    private bool _deleting;
+    private LookupRow? _deleteTarget;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            var res = await LoadPage(_query, _lifetimeCts.Token);
+            if (res.IsSuccess)
+            {
+                _result = res.Data;
+            }
+            else
+            {
+                _error = res.ErrorMessage ?? $"Gagal memuat data {EntityName.ToLowerInvariant()}.";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _error = $"Koneksi database belum tersedia: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OnSearchChanged(string val)
+    {
+        _query.Search = string.IsNullOrWhiteSpace(val) ? null : val;
+        _query.Page = 1;
+
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        _searchDebounce = cts;
+        _ = DebouncedSearchAsync(cts);
+    }
+
+    private async Task DebouncedSearchAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(250, cts.Token);
+            var res = await LoadPage(_query, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            await InvokeAsync(() =>
+            {
+                if (res.IsSuccess)
+                {
+                    _result = res.Data;
+                    _error = null;
+                }
+                else
+                {
+                    _error = res.ErrorMessage;
+                }
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            await InvokeAsync(() =>
+            {
+                _error = $"Koneksi database belum tersedia: {ex.Message}";
+                StateHasChanged();
+            });
+        }
+    }
+
+    private Task OnStatusChanged(string val)
+    {
+        _statusFilter = val;
+        _query.IsActive = bool.TryParse(val, out var parsed) ? parsed : null;
+        _query.Page = 1;
+        return LoadAsync();
+    }
+
+    private Task OnPageChanged(int page)
+    {
+        _query.Page = page;
+        return LoadAsync();
+    }
+
+    private void OpenCreateDialog()
+    {
+        _editingId = null;
+        _formCode = string.Empty;
+        _formName = string.Empty;
+        _formDescription = null;
+        _formIsActive = true;
+        _formError = null;
+        _fieldErrors.Clear();
+        _dialogOpen = true;
+    }
+
+    private void OpenEditDialog(LookupRow row)
+    {
+        _editingId = row.Id;
+        _formCode = row.Code;
+        _formName = row.Name;
+        _formDescription = row.Description;
+        _formIsActive = row.IsActive;
+        _formError = null;
+        _fieldErrors.Clear();
+        _dialogOpen = true;
+    }
+
+    private string? GetFieldError(string key)
+        => _fieldErrors.TryGetValue(key, out var errs) && errs.Length > 0 ? errs[0] : null;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _formError = null;
+        _fieldErrors.Clear();
+
+        try
+        {
+            var res = _editingId.HasValue
+                ? await UpdateItem(_editingId.Value, _formCode, _formName, _formDescription, _formIsActive, _lifetimeCts.Token)
+                : await CreateItem(_formCode, _formName, _formDescription, _formIsActive, _lifetimeCts.Token);
+
+            if (res.IsSuccess && res.Data is not null)
+            {
+                _dialogOpen = false;
+                Sonner.Success($"{EntityName} tersimpan", $"{res.Data.Code} — {res.Data.Name}");
+                await LoadAsync();
+            }
+            else
+            {
+                _fieldErrors = new Dictionary<string, string[]>(res.ValidationErrors, StringComparer.OrdinalIgnoreCase);
+                _formError = res.ValidationErrors.Count == 0 ? res.ErrorMessage : null;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _formError = $"Gagal menyimpan ke database: {ex.Message}";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void ConfirmDelete(LookupRow row)
+    {
+        _deleteTarget = row;
+        _deleteDialogOpen = true;
+    }
+
+    private async Task ExecuteDeleteAsync()
+    {
+        if (_deleteTarget is null) return;
+        _deleting = true;
+
+        try
+        {
+            var res = await DeleteItem(_deleteTarget.Id, _lifetimeCts.Token);
+            _deleteDialogOpen = false;
+
+            if (res.IsSuccess)
+            {
+                Sonner.Success($"{EntityName} dihapus", $"\"{_deleteTarget.Name}\" berhasil dihapus.");
+                _deleteTarget = null;
+                await LoadAsync();
+            }
+            else
+            {
+                Sonner.Error($"Gagal menghapus {EntityName.ToLowerInvariant()}", res.ErrorMessage);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _deleteDialogOpen = false;
+            Sonner.Error("Gagal menghapus", ex.Message);
+        }
+        finally
+        {
+            _deleting = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
+        _lifetimeCts.Cancel();
+        _lifetimeCts.Dispose();
+    }
+}

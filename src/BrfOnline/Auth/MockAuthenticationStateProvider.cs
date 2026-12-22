@@ -9,7 +9,7 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
     private const string StorageKey = "brf-mock-user-id";
     private readonly IJSRuntime _js;
     private readonly ILogger<MockAuthenticationStateProvider>? _logger;
-    private MockUser _currentUser = MockUsers.Default;
+    private MockUser? _authenticatedUser;
     private AuthenticationState? _cachedState;
     private bool _initialized;
 
@@ -19,7 +19,9 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
         _logger = logger;
     }
 
-    public MockUser CurrentUser => _currentUser;
+    public bool IsAuthenticated => _authenticatedUser is not null;
+
+    public MockUser CurrentUser => _authenticatedUser ?? MockUsers.Default;
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
@@ -29,29 +31,31 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
             try
             {
                 var savedId = await _js.InvokeAsync<string?>("localStorage.getItem", StorageKey);
-                if (!string.IsNullOrWhiteSpace(savedId))
+                _authenticatedUser = MockUsers.FindExactById(savedId);
+                if (_authenticatedUser is not null)
                 {
-                    _currentUser = MockUsers.FindById(savedId);
+                    await _js.InvokeVoidAsync("brfInterop.setCookie", MockAuthHandler.CookieName, _authenticatedUser.Id);
                 }
             }
             catch (Exception ex)
             {
                 _logger?.LogDebug(ex, "JS interop belum tersedia saat membaca mock auth state.");
             }
-            _cachedState = new AuthenticationState(MockUsers.BuildPrincipal(_currentUser));
+            _cachedState = BuildAuthState(_authenticatedUser);
         }
 
-        return _cachedState ??= new AuthenticationState(MockUsers.BuildPrincipal(_currentUser));
+        return _cachedState ??= BuildAuthState(_authenticatedUser);
     }
 
     public async Task SwitchUserAsync(string userId)
     {
-        _currentUser = MockUsers.FindById(userId);
-        _cachedState = new AuthenticationState(MockUsers.BuildPrincipal(_currentUser));
+        _initialized = true;
+        _authenticatedUser = MockUsers.FindById(userId);
+        _cachedState = BuildAuthState(_authenticatedUser);
         try
         {
-            await _js.InvokeVoidAsync("localStorage.setItem", StorageKey, _currentUser.Id);
-            await _js.InvokeVoidAsync("brfInterop.setCookie", MockAuthHandler.CookieName, _currentUser.Id);
+            await _js.InvokeVoidAsync("localStorage.setItem", StorageKey, _authenticatedUser.Id);
+            await _js.InvokeVoidAsync("brfInterop.setCookie", MockAuthHandler.CookieName, _authenticatedUser.Id);
         }
         catch (Exception ex)
         {
@@ -59,4 +63,27 @@ public sealed class MockAuthenticationStateProvider : AuthenticationStateProvide
         }
         NotifyAuthenticationStateChanged(Task.FromResult(_cachedState));
     }
+
+    /// <summary>
+    /// Menghapus sesi mock auth pengguna aktif sehingga status kembali belum terautentikasi.
+    /// </summary>
+    public async Task LogoutAsync()
+    {
+        _initialized = true;
+        _authenticatedUser = null;
+        _cachedState = BuildAuthState(null);
+        try
+        {
+            await _js.InvokeVoidAsync("localStorage.removeItem", StorageKey);
+            await _js.InvokeVoidAsync("brfInterop.deleteCookie", MockAuthHandler.CookieName);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(ex, "JS interop belum tersedia saat menghapus mock auth state.");
+        }
+        NotifyAuthenticationStateChanged(Task.FromResult(_cachedState));
+    }
+
+    private static AuthenticationState BuildAuthState(MockUser? user)
+        => new(user is null ? MockUsers.AnonymousPrincipal : MockUsers.BuildPrincipal(user));
 }

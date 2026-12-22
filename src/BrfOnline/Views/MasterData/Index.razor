@@ -1,7 +1,260 @@
 @attribute [Route(AppRoutes.MasterData)]
+@attribute [Route(AppRoutes.MasterDataUsers)]
 @attribute [Authorize(Policy = Permissions.MasterDataAccess)]
+@implements IDisposable
+@inject IMasterDataService MasterDataService
+@inject SonnerService Sonner
 
-<PageTitle>MasterData BRF - BRF Online</PageTitle>
+<PageTitle>Master Data Pengguna - BRF Online</PageTitle>
 
-<div>
-<p>Ini page MasterData</p></div> 
+<div class="space-y-6">
+    <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Master Data Pengguna</h1>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Kelola akun pengguna, role akses, dan departemen terkait.
+            </p>
+        </div>
+        <Button Class="gap-1.5" OnClick="OpenCreateDialog">
+            <Blazicon Svg="Lucide.Plus" class="h-4 w-4" />
+            <span>Tambah Pengguna</span>
+        </Button>
+    </div>
+
+    <Card>
+        <CardContent Class="pt-6">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div class="lg:col-span-2">
+                    <Input Value="@(_query.Search ?? "")"
+                           ValueChanged="OnSearchChanged"
+                           Placeholder="Cari nama lengkap atau email..." />
+                </div>
+
+                <Select Value="@_roleFilter" ValueChanged="OnRoleFilterChanged">
+                    <option value="">Semua Role</option>
+                    @foreach (var role in _roles)
+                    {
+                        <option @key="role.Id" value="@role.Id.ToString()">@role.Name</option>
+                    }
+                </Select>
+
+                <Select Value="@_departmentFilter" ValueChanged="OnDepartmentFilterChanged">
+                    <option value="">Semua Departemen</option>
+                    @foreach (var dept in _departments)
+                    {
+                        <option @key="dept.Id" value="@dept.Id.ToString()">@dept.Name</option>
+                    }
+                </Select>
+
+                <Select Value="@_statusFilter" ValueChanged="OnStatusFilterChanged">
+                    <option value="">Semua Status</option>
+                    <option value="true">Aktif</option>
+                    <option value="false">Nonaktif</option>
+                </Select>
+            </div>
+        </CardContent>
+    </Card>
+
+    @if (_loading)
+    {
+        <Card>
+            <CardContent Class="space-y-3 pt-6">
+                @for (var i = 0; i < 5; i++)
+                {
+                    <Skeleton @key="i" Class="h-10 w-full" />
+                }
+            </CardContent>
+        </Card>
+    }
+    else if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <Alert Variant="AlertVariant.Destructive" Title="Gagal memuat pengguna">
+            <p>@_error</p>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
+        </Alert>
+    }
+    else if (_result is null || _result.Items.Count == 0)
+    {
+        <EmptyState Title="Belum ada data pengguna"
+                    Description="Tambahkan pengguna baru atau ubah filter pencarian Anda."
+                    Class="rounded-xl border border-dashed bg-card/50">
+            <Action>
+                <Button Class="gap-1.5" OnClick="OpenCreateDialog">
+                    <Blazicon Svg="Lucide.Plus" class="h-4 w-4" />
+                    <span>Tambah Pengguna</span>
+                </Button>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <Card Class="overflow-hidden">
+            <Table>
+                <TableHeader Class="bg-muted/40">
+                    <TableRow Class="hover:bg-transparent">
+                        <TableHead>Nama Lengkap</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Departemen</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead Class="text-right">Aksi</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    @foreach (var user in _result.Items)
+                    {
+                        <TableRow @key="user.Id">
+                            <TableCell>
+                                <div class="font-medium">@user.FullName</div>
+                                @if (!string.IsNullOrWhiteSpace(user.Description))
+                                {
+                                    <div class="text-xs text-muted-foreground">@user.Description</div>
+                                }
+                            </TableCell>
+                            <TableCell Class="text-sm">@user.Email</TableCell>
+                            <TableCell Class="whitespace-nowrap">
+                                <Badge Variant="BadgeVariant.Outline">@user.RoleName</Badge>
+                            </TableCell>
+                            <TableCell Class="text-sm whitespace-nowrap">@user.DepartmentName</TableCell>
+                            <TableCell Class="whitespace-nowrap">
+                                <Badge Variant="@(user.IsActive ? BadgeVariant.Default : BadgeVariant.Secondary)">
+                                    @(user.IsActive ? "Aktif" : "Nonaktif")
+                                </Badge>
+                            </TableCell>
+                            <TableCell Class="text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1">
+                                    <Tooltip>
+                                        <Trigger>
+                                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="h-8 w-8" aria-label="Edit pengguna" OnClick="@(() => OpenEditDialog(user))">
+                                                <Blazicon Svg="Lucide.SquarePen" class="h-4 w-4" />
+                                            </Button>
+                                        </Trigger>
+                                        <Content><span class="whitespace-nowrap text-xs">Edit Pengguna</span></Content>
+                                    </Tooltip>
+                                    <Tooltip>
+                                        <Trigger>
+                                            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" Class="h-8 w-8 text-destructive hover:text-destructive" aria-label="Hapus pengguna" OnClick="@(() => ConfirmDelete(user))">
+                                                <Blazicon Svg="Lucide.Trash" class="h-4 w-4" />
+                                            </Button>
+                                        </Trigger>
+                                        <Content><span class="whitespace-nowrap text-xs">Hapus Pengguna</span></Content>
+                                    </Tooltip>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    }
+                </TableBody>
+            </Table>
+        </Card>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-muted-foreground">
+                Halaman <span class="font-medium text-foreground">@_result.Page</span> dari <span class="font-medium text-foreground">@_result.TotalPages</span> (@_result.TotalCount total data)
+            </p>
+            <Pagination Class="mx-0 w-auto"
+                        CurrentPage="_result.Page"
+                        TotalPages="_result.TotalPages"
+                        CurrentPageChanged="OnPageChanged" />
+        </div>
+    }
+</div>
+
+<Dialog @bind-Open="_dialogOpen">
+    <DialogContent Class="max-w-lg">
+        <DialogHeader>
+            <DialogTitle>@(_editingId.HasValue ? "Edit Pengguna" : "Tambah Pengguna")</DialogTitle>
+            <DialogDescription>
+                @(_editingId.HasValue ? "Perbarui profil, peran, departemen, atau atur kata sandi baru." : "Buat akun pengguna baru beserta kredensial login.")
+            </DialogDescription>
+        </DialogHeader>
+
+        <div class="space-y-4">
+            @if (!string.IsNullOrWhiteSpace(_formError))
+            {
+                <Alert Variant="AlertVariant.Destructive" Title="Gagal menyimpan">
+                    @_formError
+                </Alert>
+            }
+
+            <Field Label="Nama Lengkap" Required="true" Error="@GetFieldError("fullName")">
+                <Input Value="@_formFullName"
+                       ValueChanged="v => _formFullName = v"
+                       Placeholder="Contoh: Andi Wijaya" />
+            </Field>
+
+            <Field Label="Email" Required="true" Error="@GetFieldError("email")">
+                <Input Type="email"
+                       Value="@_formEmail"
+                       ValueChanged="v => _formEmail = v"
+                       Placeholder="nama@perusahaan.com" />
+            </Field>
+
+            <Field Label="@(_editingId.HasValue ? "Kata Sandi Baru (Opsional)" : "Kata Sandi")"
+                   Required="@(!_editingId.HasValue)"
+                   Error="@(GetFieldError("password") ?? GetFieldError("newPassword"))">
+                <Input Type="password"
+                       Value="@_formPassword"
+                       ValueChanged="v => _formPassword = v"
+                       Placeholder="@(_editingId.HasValue ? "Kosongkan jika tidak ingin mengubah kata sandi" : "Minimal 6 karakter")" />
+            </Field>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <Field Label="Role" Required="true" Error="@GetFieldError("roleId")">
+                    <Select Value="@_formRoleId" ValueChanged="v => _formRoleId = v">
+                        <option value="">Pilih role...</option>
+                        @foreach (var role in _roles)
+                        {
+                            <option @key="role.Id" value="@role.Id.ToString()">@role.Name</option>
+                        }
+                    </Select>
+                </Field>
+
+                <Field Label="Departemen" Required="true" Error="@GetFieldError("departmentId")">
+                    <Select Value="@_formDepartmentId" ValueChanged="v => _formDepartmentId = v">
+                        <option value="">Pilih departemen...</option>
+                        @foreach (var dept in _departments)
+                        {
+                            <option @key="dept.Id" value="@dept.Id.ToString()">@dept.Name</option>
+                        }
+                    </Select>
+                </Field>
+            </div>
+
+            <Field Label="Keterangan">
+                <Textarea Value="@(_formDescription ?? "")"
+                          ValueChanged="v => _formDescription = v"
+                          rows="2"
+                          Class="min-h-16"
+                          Placeholder="Jabatan atau catatan tambahan (opsional)..." />
+            </Field>
+
+            <div class="flex items-center justify-between rounded-md border px-3 py-2.5">
+                <div>
+                    <p class="text-sm font-medium">Status Aktif</p>
+                    <p class="text-xs text-muted-foreground">Pengguna nonaktif tidak dapat masuk ke aplikasi.</p>
+                </div>
+                <Switch @bind-Checked="_formIsActive" />
+            </div>
+        </div>
+
+        <DialogFooter>
+            <Button Variant="ButtonVariant.Outline" Disabled="_saving" OnClick="() => _dialogOpen = false">Batal</Button>
+            <Button IsLoading="_saving" OnClick="SaveAsync">Simpan</Button>
+        </DialogFooter>
+    </DialogContent>
+</Dialog>
+
+<AlertDialog @bind-IsOpen="_deleteDialogOpen">
+    <AlertDialogContent>
+        <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Pengguna?</AlertDialogTitle>
+            <AlertDialogDescription>
+                Akun "@_deleteTarget?.FullName" (@_deleteTarget?.Email) akan dihapus permanen.
+            </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+            <Button Variant="ButtonVariant.Outline" Disabled="_deleting" OnClick="() => _deleteDialogOpen = false">Batal</Button>
+            <Button Variant="ButtonVariant.Destructive" IsLoading="_deleting" OnClick="ExecuteDeleteAsync">Ya, Hapus</Button>
+        </AlertDialogFooter>
+    </AlertDialogContent>
+</AlertDialog>

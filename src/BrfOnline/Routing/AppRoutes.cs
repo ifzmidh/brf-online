@@ -18,6 +18,7 @@ public static class AppRoutes
     public const string Ranking = "/ranking";
     public const string AdminCriteria = "/admin/criteria";
     public const string MasterData = "/masterdata";
+    public const string MasterDataUsers = "/masterdata/users";
     public const string MasterDataDepartments = "/masterdata/departments";
     public const string MasterDataRoles = "/masterdata/roles";
 
@@ -27,8 +28,28 @@ public static class AppRoutes
     // Helper pembentuk URL dinamis
     public static string BrfDetailUrl(Guid id) => $"/brf/{id}";
     public static string BrfEditUrl(Guid id) => $"/brf/{id}/edit";
-    public static string VerifyOtpUrl(string email, string flow = "reset")
-        => $"/verify-otp?email={Uri.EscapeDataString(email)}&flow={Uri.EscapeDataString(flow)}";
+    public static string LoginUrl(string? returnUrl = null)
+        => IsSafeLocalReturnUrl(returnUrl)
+            ? $"{Login}?returnUrl={Uri.EscapeDataString(returnUrl!)}"
+            : Login;
+
+    public static string VerifyOtpUrl(string email, string flow = "reset", string? returnUrl = null)
+    {
+        var url = $"/verify-otp?email={Uri.EscapeDataString(email)}&flow={Uri.EscapeDataString(flow)}";
+        if (IsSafeLocalReturnUrl(returnUrl))
+        {
+            url += $"&returnUrl={Uri.EscapeDataString(returnUrl!)}";
+        }
+        return url;
+    }
+
+    public static bool IsSafeLocalReturnUrl(string? returnUrl)
+        => !string.IsNullOrWhiteSpace(returnUrl)
+           && returnUrl.StartsWith('/')
+           && !returnUrl.StartsWith("//", StringComparison.Ordinal)
+           && !returnUrl.StartsWith("/\\", StringComparison.Ordinal)
+           && !returnUrl.Equals(Login, StringComparison.OrdinalIgnoreCase);
+
     public static string BrfPdfApiUrl(Guid id) => $"/api/brf/{id}/pdf";
 
     // MVC API Controller Routes
@@ -37,4 +58,5 @@ public static class AppRoutes
     public const string ApiCriteria = "api/criteria";
     public const string ApiRanking = "api/ranking";
     public const string ApiLookups = "api/lookups";
+    public const string ApiMasterData = "api/masterdata";
 }
