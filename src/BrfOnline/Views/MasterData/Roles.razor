@@ -1,7 +1,74 @@
 @attribute [Route(AppRoutes.MasterDataRoles)]
 @attribute [Authorize(Policy = Permissions.MasterDataAccess)]
+@inject IMasterDataService MasterDataService
 
-<PageTitle>MasterData Roles - BRF Online</PageTitle>
+<PageTitle>Master Data Roles - BRF Online</PageTitle>
 
-<div>
-<p>Ini Page Roles</p></div>
+<MasterCodeNameCrud Title="Master Data Roles"
+                    Subtitle="Kelola peran akses pengguna di aplikasi."
+                    EntityName="Role"
+                    CodePlaceholder="Contoh: ADMIN"
+                    NamePlaceholder="Contoh: Administrator"
+                    LoadPage="LoadPageAsync"
+                    CreateItem="CreateAsync"
+                    UpdateItem="UpdateAsync"
+                    DeleteItem="DeleteAsync" />
+
+@code {
+    private async Task<ApiResult<PagedResult<MasterCodeNameCrud.LookupRow>>> LoadPageAsync(
+        MasterDataQuery query, CancellationToken ct)
+    {
+        var res = await MasterDataService.GetRolesAsync(query, ct);
+        if (!res.IsSuccess || res.Data is null)
+        {
+            return ApiResult<PagedResult<MasterCodeNameCrud.LookupRow>>.Failure(
+                res.StatusCode, res.ErrorMessage ?? "Gagal memuat roles.", res.ValidationErrors);
+        }
+
+        return ApiResult<PagedResult<MasterCodeNameCrud.LookupRow>>.Success(new PagedResult<MasterCodeNameCrud.LookupRow>
+        {
+            Items = res.Data.Items.Select(MapRow).ToList(),
+            TotalCount = res.Data.TotalCount,
+            Page = res.Data.Page,
+            PageSize = res.Data.PageSize
+        });
+    }
+
+    private async Task<ApiResult<MasterCodeNameCrud.LookupRow>> CreateAsync(
+        string code, string name, string? description, bool isActive, CancellationToken ct)
+    {
+        var res = await MasterDataService.CreateRoleAsync(new RoleUpsertRequest
+        {
+            Code = code,
+            Name = name,
+            Description = description,
+            IsActive = isActive
+        }, ct);
+
+        return res.IsSuccess && res.Data is not null
+            ? ApiResult<MasterCodeNameCrud.LookupRow>.Success(MapRow(res.Data), res.StatusCode)
+            : ApiResult<MasterCodeNameCrud.LookupRow>.Failure(res.StatusCode, res.ErrorMessage ?? "Gagal membuat role.", res.ValidationErrors);
+    }
+
+    private async Task<ApiResult<MasterCodeNameCrud.LookupRow>> UpdateAsync(
+        Guid id, string code, string name, string? description, bool isActive, CancellationToken ct)
+    {
+        var res = await MasterDataService.UpdateRoleAsync(id, new RoleUpsertRequest
+        {
+            Code = code,
+            Name = name,
+            Description = description,
+            IsActive = isActive
+        }, ct);
+
+        return res.IsSuccess && res.Data is not null
+            ? ApiResult<MasterCodeNameCrud.LookupRow>.Success(MapRow(res.Data), res.StatusCode)
+            : ApiResult<MasterCodeNameCrud.LookupRow>.Failure(res.StatusCode, res.ErrorMessage ?? "Gagal memperbarui role.", res.ValidationErrors);
+    }
+
+    private Task<ApiResult<bool>> DeleteAsync(Guid id, CancellationToken ct)
+        => MasterDataService.DeleteRoleAsync(id, ct);
+
+    private static MasterCodeNameCrud.LookupRow MapRow(RoleDto dto)
+        => new(dto.Id, dto.Code, dto.Name, dto.Description, dto.IsActive);
+}

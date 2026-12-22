@@ -80,8 +80,16 @@
                                     <CollapsibleContent>
                                         <SidebarMenuSub>
                                             <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton Href="@AppRoutes.MasterDataUsers"
+                                                                      IsActive="@IsExactRoute("masterdata/users", "masterdata")"
+                                                                      Class="h-9 gap-2 px-2.5 text-sm">
+                                                    <Blazicon Svg="Lucide.Users" class="size-4 shrink-0" />
+                                                    <span>Pengguna</span>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                            <SidebarMenuSubItem>
                                                 <SidebarMenuSubButton Href="@AppRoutes.MasterDataDepartments"
-                                                                      IsActive="@IsExactRoute("masterdata/departments", "masterdata")"
+                                                                      IsActive="@IsExactRoute("masterdata/departments")"
                                                                       Class="h-9 gap-2 px-2.5 text-sm">
                                                     <Blazicon Svg="Lucide.Building" class="size-4 shrink-0" />
                                                     <span>Departemen</span>
