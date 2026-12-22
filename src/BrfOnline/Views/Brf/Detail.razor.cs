@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using BrfOnline.Models;
 using BrfModel = BrfOnline.Models.Brf;
 
@@ -13,6 +14,7 @@ public partial class Detail
     private LookupData _lookups = new();
     private Conclusion _conclusionForm = new();
     private bool _loading = true;
+    private bool _disposed;
     private string? _error;
     private string _activeTab = "isian";
     private string _currentUserName = string.Empty;
@@ -26,6 +28,8 @@ public partial class Detail
 
     protected override async Task OnInitializedAsync()
     {
+        AuthStateProvider.AuthenticationStateChanged += OnAuthChanged;
+
         var authTask = AuthStateProvider.GetAuthenticationStateAsync();
         var lookupTask = ApiClient.GetLookupsAsync();
         var brfTask = ApiClient.GetBrfAsync(Id);
@@ -42,6 +46,25 @@ public partial class Detail
 
         ApplyBrfResult(brfTask.Result);
         _loading = false;
+    }
+
+    private async void OnAuthChanged(Task<AuthenticationState> task)
+    {
+        if (_disposed) return;
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+                var state = await task;
+                _currentUserName = state.User.Identity?.Name ?? string.Empty;
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private async Task LoadAsync()
@@ -126,4 +149,10 @@ public partial class Detail
     }
 
     private Task HandleScoreSavedAsync(BrfScore score) => LoadAsync();
+
+    public void Dispose()
+    {
+        _disposed = true;
+        AuthStateProvider.AuthenticationStateChanged -= OnAuthChanged;
+    }
 }

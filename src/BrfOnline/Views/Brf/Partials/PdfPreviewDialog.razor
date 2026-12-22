@@ -35,8 +35,8 @@
 
         <DialogFooter>
             <Button Variant="ButtonVariant.Outline" OnClick="() => HandleOpenChanged(false)">Tutup</Button>
-            <Button Class="gap-1.5" Disabled="@(_pdfBytes is null || _loading)" OnClick="DownloadPdfAsync">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
+            <Button Class="gap-1.5" Disabled="@(string.IsNullOrEmpty(_objectUrl) || _loading)" OnClick="DownloadPdfAsync">
+                <Blazicon Svg="Lucide.Download" class="h-4 w-4" />
                 <span>Download PDF</span>
             </Button>
         </DialogFooter>
@@ -52,7 +52,6 @@
 
     private bool _loading;
     private string? _error;
-    private byte[]? _pdfBytes;
     private string? _objectUrl;
     private Guid _loadedId;
 
@@ -69,15 +68,13 @@
         await RevokeUrlAsync();
         _loading = true;
         _error = null;
-        _pdfBytes = null;
         StateHasChanged();
 
         var res = await ApiClient.GetPdfAsync(BrfId);
         if (res.IsSuccess && res.Data is not null)
         {
-            _pdfBytes = res.Data;
             _loadedId = BrfId;
-            _objectUrl = await JS.InvokeAsync<string>("brfInterop.createPdfObjectUrl", _pdfBytes);
+            _objectUrl = await JS.InvokeAsync<string>("brfInterop.createPdfObjectUrl", res.Data);
         }
         else
         {
@@ -90,12 +87,12 @@
 
     private async Task DownloadPdfAsync()
     {
-        if (_pdfBytes is null) return;
+        if (string.IsNullOrEmpty(_objectUrl)) return;
         var safeName = string.IsNullOrWhiteSpace(DocumentNumber)
             ? $"BRF-Draft-{BrfId.ToString()[..8]}.pdf"
             : $"{DocumentNumber.Replace('/', '-')}.pdf";
 
-        await JS.InvokeVoidAsync("brfInterop.downloadFromBytes", safeName, "application/pdf", _pdfBytes);
+        await JS.InvokeVoidAsync("brfInterop.downloadFromObjectUrl", safeName, _objectUrl);
         Sonner.Success("PDF diunduh", safeName);
     }
 

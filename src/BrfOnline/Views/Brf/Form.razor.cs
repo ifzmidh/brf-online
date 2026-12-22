@@ -14,7 +14,19 @@ public partial class Form
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private static readonly BrfDraftValidator DraftValidator = new();
     private static readonly BrfFinalValidator FinalValidator = new();
-    private static readonly string[] TargetYears = Enumerable.Range(DateTime.Today.Year, 6).Select(static y => y.ToString()).ToArray();
+    private static (int Year, string[] Years) _targetYearsCache;
+    private static string[] TargetYears
+    {
+        get
+        {
+            var currentYear = DateTime.Today.Year;
+            if (_targetYearsCache.Year != currentYear || _targetYearsCache.Years is null)
+            {
+                _targetYearsCache = (currentYear, Enumerable.Range(currentYear, 6).Select(static y => y.ToString()).ToArray());
+            }
+            return _targetYearsCache.Years;
+        }
+    }
     private static readonly string[] StepTitles =
     [
         "Informasi Umum",
@@ -87,6 +99,10 @@ public partial class Form
             else if (res.Data.Status != BrfStatus.Draft)
             {
                 _loadError = "Dokumen yang sudah difinalisasi tidak dapat diedit.";
+            }
+            else if (!string.Equals(res.Data.FilledBy, userName, StringComparison.OrdinalIgnoreCase))
+            {
+                _loadError = "Anda tidak memiliki izin mengubah dokumen BRF ini.";
             }
             else
             {

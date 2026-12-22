@@ -61,9 +61,18 @@ else
     [Parameter] public bool Disabled { get; set; }
 
     private readonly Dictionary<string, YesNoItem> _itemByKey = new(StringComparer.Ordinal);
+    private IReadOnlyList<QuestionConfig>? _lastQuestions;
+    private List<YesNoItem>? _lastItems;
 
     protected override void OnParametersSet()
     {
+        if (ReferenceEquals(_lastQuestions, Questions) && ReferenceEquals(_lastItems, Items) && _itemByKey.Count >= Questions.Count)
+        {
+            return;
+        }
+
+        _lastQuestions = Questions;
+        _lastItems = Items;
         _itemByKey.Clear();
         foreach (var existing in Items)
         {
