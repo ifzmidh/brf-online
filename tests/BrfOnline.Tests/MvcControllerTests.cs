@@ -1,9 +1,13 @@
+using System.Text.Encodings.Web;
 using BrfOnline.Auth;
 using BrfOnline.Controllers;
 using BrfOnline.Models;
 using BrfOnline.Services.Api;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace BrfOnline.Tests;
 
@@ -150,5 +154,32 @@ public class MvcControllerTests
         var summary = Assert.IsType<BrfDashboardSummary>(ok.Value);
         Assert.True(summary.TotalCount >= 5);
         Assert.True(summary.TopBrfs.Count <= 5);
+    }
+
+    private sealed class StubOptionsMonitor : IOptionsMonitor<AuthenticationSchemeOptions>
+    {
+        public AuthenticationSchemeOptions CurrentValue => new();
+        public AuthenticationSchemeOptions Get(string? name) => CurrentValue;
+        public IDisposable? OnChange(Action<AuthenticationSchemeOptions, string?> listener) => null;
+    }
+
+    [Fact]
+    public async Task MockAuthHandler_ReturnsNoResultWhenUnauthenticated_AndSucceedsWithValidHeader()
+    {
+        var scheme = new AuthenticationScheme(MockAuthHandler.SchemeName, null, typeof(MockAuthHandler));
+
+        var anonContext = new DefaultHttpContext();
+        var anonHandler = new MockAuthHandler(new StubOptionsMonitor(), NullLoggerFactory.Instance, UrlEncoder.Default);
+        await anonHandler.InitializeAsync(scheme, anonContext);
+        var anonResult = await anonHandler.AuthenticateAsync();
+        Assert.True(anonResult.None);
+
+        var authContext = new DefaultHttpContext();
+        authContext.Request.Headers[MockAuthHandler.HeaderName] = "admin-1";
+        var authHandler = new MockAuthHandler(new StubOptionsMonitor(), NullLoggerFactory.Instance, UrlEncoder.Default);
+        await authHandler.InitializeAsync(scheme, authContext);
+        var authResult = await authHandler.AuthenticateAsync();
+        Assert.True(authResult.Succeeded);
+        Assert.Equal("admin-1", authResult.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
     }
 }

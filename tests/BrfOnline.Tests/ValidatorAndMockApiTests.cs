@@ -179,4 +179,42 @@ public class ValidatorAndMockApiTests
         Assert.Equal(BrfStatus.Reviewed, okRes.Data!.Status);
         Assert.Equal("Integration", okRes.Data.Conclusion.Category);
     }
+
+    [Fact]
+    public async Task MockAuthProvider_StartsUnauthenticated_AndSupportsLoginAndLogout()
+    {
+        var auth = new MockAuthenticationStateProvider(new StubJsRuntime());
+
+        var initialState = await auth.GetAuthenticationStateAsync();
+        Assert.False(auth.IsAuthenticated);
+        Assert.False(initialState.User.Identity?.IsAuthenticated ?? false);
+
+        var api = new MockBrfApiClient(new HttpClient(), auth);
+        var unauthSummary = await api.GetDashboardSummaryAsync();
+        Assert.False(unauthSummary.IsSuccess);
+        Assert.Equal(401, unauthSummary.StatusCode);
+
+        await auth.SwitchUserAsync("admin-1");
+        var loggedInState = await auth.GetAuthenticationStateAsync();
+        Assert.True(auth.IsAuthenticated);
+        Assert.True(loggedInState.User.Identity?.IsAuthenticated ?? false);
+
+        var authSummary = await api.GetDashboardSummaryAsync();
+        Assert.True(authSummary.IsSuccess);
+
+        await auth.LogoutAsync();
+        var loggedOutState = await auth.GetAuthenticationStateAsync();
+        Assert.False(auth.IsAuthenticated);
+        Assert.False(loggedOutState.User.Identity?.IsAuthenticated ?? false);
+    }
+
+    [Fact]
+    public void AppRoutes_IsSafeLocalReturnUrl_RejectsExternalAndLoginUrls()
+    {
+        Assert.True(BrfOnline.Routing.AppRoutes.IsSafeLocalReturnUrl("/masterdata/roles"));
+        Assert.False(BrfOnline.Routing.AppRoutes.IsSafeLocalReturnUrl("https://evil.example"));
+        Assert.False(BrfOnline.Routing.AppRoutes.IsSafeLocalReturnUrl("//evil.example"));
+        Assert.False(BrfOnline.Routing.AppRoutes.IsSafeLocalReturnUrl("/login"));
+        Assert.False(BrfOnline.Routing.AppRoutes.IsSafeLocalReturnUrl(""));
+    }
 }
