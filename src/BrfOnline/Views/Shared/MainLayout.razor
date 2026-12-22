@@ -60,22 +60,21 @@
                         <div class="flex items-center gap-2.5">
                             <div class="hidden text-right leading-tight sm:block">
                                 <p class="max-w-40 truncate text-xs font-semibold text-foreground">
-                                    @AuthProvider.CurrentUser.Name</p>
-                                    <p class="text-[11px] text-muted-foreground">@AuthProvider.CurrentUser.Role</p>
+                                    @(AuthProvider.IsAuthenticated ? AuthProvider.CurrentUser.Name : "Tamu")</p>
+                                    <p class="text-[11px] text-muted-foreground">@(AuthProvider.IsAuthenticated ? AuthProvider.CurrentUser.Role : "Belum Masuk")</p>
                                 </div>
-                                <Avatar Size="AvatarSize.Sm" Fallback="@AuthProvider.CurrentUser.Initials"
+                                <Avatar Size="AvatarSize.Sm" Fallback="@(AuthProvider.IsAuthenticated ? AuthProvider.CurrentUser.Initials : "?")"
                                         Class="ring-2 ring-primary/15 [&>span]:bg-primary [&>span]:text-xs [&>span]:font-semibold [&>span]:text-primary-foreground" />
                                 <Blazicon Svg="Lucide.ChevronDown" class="hidden h-3.5 w-3.5 text-muted-foreground sm:block" />
                             </div>
                         </DropdownTrigger>
                         <DropdownContent Class="w-64 p-1.5">
                             <div class="flex items-center gap-2.5 px-2 py-2">
-                                <Avatar Size="AvatarSize.Sm" Fallback="@AuthProvider.CurrentUser.Initials"
+                                <Avatar Size="AvatarSize.Sm" Fallback="@(AuthProvider.IsAuthenticated ? AuthProvider.CurrentUser.Initials : "?")"
                                         Class="[&>span]:bg-primary [&>span]:text-xs [&>span]:font-semibold [&>span]:text-primary-foreground" />
                                 <div class="min-w-0 flex-1 text-xs leading-snug">
-                                    <p class="truncate font-semibold text-foreground">@AuthProvider.CurrentUser.Name</p>
-                                    <p class="truncate text-[11px] text-muted-foreground">@AuthProvider.CurrentUser.Role •
-                                        @AuthProvider.CurrentUser.DepartmentId</p>
+                                    <p class="truncate font-semibold text-foreground">@(AuthProvider.IsAuthenticated ? AuthProvider.CurrentUser.Name : "Tamu")</p>
+                                    <p class="truncate text-[11px] text-muted-foreground">@(AuthProvider.IsAuthenticated ? $"{AuthProvider.CurrentUser.Role} • {AuthProvider.CurrentUser.DepartmentId}" : "Belum Masuk")</p>
                                     </div>
                                 </div>
                                 <Separator Class="my-1" />
@@ -84,7 +83,7 @@
                                     <div class="mt-0.5 space-y-0.5">
                                         @foreach (var user in MockUsers.All)
                                         {
-                                            var isActive = user.Id == AuthProvider.CurrentUser.Id;
+                                            var isActive = AuthProvider.IsAuthenticated && user.Id == AuthProvider.CurrentUser.Id;
                                             <DropdownItem @key="user.Id"
                                                           Class="@(isActive ? "justify-between bg-accent/80 font-medium text-xs" : "justify-between text-xs")"
                                                           OnClick="() => SwitchUserAsync(user)">
@@ -106,6 +105,14 @@
                                             <Blazicon Svg="Lucide.LogIn" class="h-3.5 w-3.5 shrink-0" />
                                             <span>Halaman Login</span>
                                         </DropdownItem>
+                                        @if (AuthProvider.IsAuthenticated)
+                                        {
+                                            <DropdownItem Class="gap-2 text-xs text-destructive hover:text-destructive"
+                                                          OnClick="LogoutAsync">
+                                                <Blazicon Svg="Lucide.LogOut" class="h-3.5 w-3.5 shrink-0" />
+                                                <span>Keluar</span>
+                                            </DropdownItem>
+                                        }
                                     </DropdownContent>
                                 </Dropdown>
                             </div>
@@ -188,6 +195,13 @@ StringComparison.OrdinalIgnoreCase))
     {
         await AuthProvider.SwitchUserAsync(user.Id);
         Sonner.Info("Pengguna diganti", $"{user.Name} ({user.Role})");
+    }
+
+    private async Task LogoutAsync()
+    {
+        await AuthProvider.LogoutAsync();
+        Sonner.Info("Berhasil keluar", "Silakan masuk kembali untuk melanjutkan.");
+        Nav.NavigateTo(AppRoutes.Login, replace: true);
     }
 
     private void NavigateToCreateBrf() => Nav.NavigateTo(AppRoutes.BrfCreate);

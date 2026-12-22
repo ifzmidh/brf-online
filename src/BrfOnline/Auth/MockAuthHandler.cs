@@ -6,7 +6,7 @@ namespace BrfOnline.Auth;
 
 /// <summary>
 /// Authentication handler untuk HTTP request ke ASP.NET Core MVC Controllers.
-/// Membaca header X-User-Id atau cookie brf-mock-user-id (fallback ke MockUsers.Default).
+/// Membaca header X-User-Id atau cookie brf-mock-user-id. Mengembalikan NoResult jika belum terautentikasi.
 /// </summary>
 public sealed class MockAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -31,9 +31,14 @@ public sealed class MockAuthHandler(
             userId = cookieVal;
         }
 
-        var user = MockUsers.FindById(userId);
-        var principal = MockUsers.BuildPrincipal(user);
-        var ticket = new AuthenticationTicket(principal, SchemeName);
-        return Task.FromResult(AuthenticateResult.Success(ticket));
+        var user = MockUsers.FindExactById(userId);
+        if (user != null)
+        {
+            var principal = MockUsers.BuildPrincipal(user);
+            var ticket = new AuthenticationTicket(principal, SchemeName);
+            return Task.FromResult(AuthenticateResult.Success(ticket));
+        }
+
+        return Task.FromResult(AuthenticateResult.NoResult());
     }
 }

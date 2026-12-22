@@ -1,10 +1,12 @@
 using BrfOnline.Routing;
 using BrfOnline.Services.Api;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BrfOnline.Controllers;
 
 [Route(AppRoutes.ApiLookups)]
+[Authorize]
 public sealed class LookupsController(BrfStore store) : ApiControllerBase
 {
     [HttpGet]

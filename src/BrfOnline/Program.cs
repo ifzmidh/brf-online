@@ -53,6 +53,35 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
+
+// Pastikan response error kosong dari endpoint /api/* (401, 403, 404, 405) tetap mengembalikan JSON
+app.UseStatusCodePages(async statusCodeContext =>
+{
+    var httpContext = statusCodeContext.HttpContext;
+    if (!httpContext.Request.Path.StartsWithSegments("/api"))
+    {
+        return;
+    }
+
+    var status = httpContext.Response.StatusCode;
+    var message = status switch
+    {
+        StatusCodes.Status401Unauthorized => "Autentikasi diperlukan.",
+        StatusCodes.Status403Forbidden => "Anda tidak memiliki izin untuk mengakses resource ini.",
+        StatusCodes.Status404NotFound => "Endpoint tidak ditemukan.",
+        StatusCodes.Status405MethodNotAllowed => "Metode HTTP tidak diizinkan.",
+        _ => "Terjadi kesalahan pada permintaan."
+    };
+
+    httpContext.Response.ContentType = "application/json; charset=utf-8";
+    await httpContext.Response.WriteAsJsonAsync(new
+    {
+        status,
+        message,
+        errors = (object?)null
+    });
+});
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -60,6 +89,14 @@ app.UseAntiforgery();
 
 // Map ASP.NET Core MVC Controllers (/api/*)
 app.MapControllers();
+
+// Fallback 404 JSON untuk route /api/* yang tidak terdaftar
+app.MapFallback("/api/{**slug}", () => Results.NotFound(new
+{
+    status = StatusCodes.Status404NotFound,
+    message = "Endpoint tidak ditemukan.",
+    errors = (object?)null
+}));
 
 // Map Interactive ShellUI Views
 app.MapRazorComponents<App>()

@@ -63,8 +63,15 @@ public static class MockUsers
 
     public static MockUser Default => All[0];
 
+    public static ClaimsPrincipal AnonymousPrincipal { get; } = new(new ClaimsIdentity());
+
+    public static MockUser? FindExactById(string? id)
+        => string.IsNullOrWhiteSpace(id)
+            ? null
+            : All.FirstOrDefault(u => string.Equals(u.Id, id.Trim(), StringComparison.Ordinal));
+
     public static MockUser FindById(string? id)
-        => All.FirstOrDefault(u => u.Id == id) ?? Default;
+        => FindExactById(id) ?? Default;
 
     public static MockUser FromPrincipal(ClaimsPrincipal? principal)
     {

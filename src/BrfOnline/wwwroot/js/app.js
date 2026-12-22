@@ -15,6 +15,10 @@ window.brfInterop = {
     document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)};path=/;SameSite=Lax`;
   },
 
+  deleteCookie: function (name) {
+    document.cookie = `${encodeURIComponent(name)}=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT;SameSite=Lax`;
+  },
+
   downloadFromObjectUrl: function (fileName, objectUrl) {
     if (!objectUrl) return;
     const a = document.createElement('a');

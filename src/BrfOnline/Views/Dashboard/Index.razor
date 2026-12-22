@@ -1,5 +1,6 @@
 @attribute [Route(AppRoutes.Home)]
 @attribute [Route(AppRoutes.Dashboard)]
+@attribute [Authorize]
 @implements IDisposable
 @inject IBrfApiClient ApiClient
 @inject NavigationManager Nav
