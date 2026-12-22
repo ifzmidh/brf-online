@@ -1,0 +1,173 @@
+@namespace BrfOnline.Views.Shared
+@implements IDisposable
+@inject NavigationManager Nav
+
+<Sidebar Collapsible="SidebarCollapsible.Icon">
+    <SidebarHeader
+        Class="h-14 flex-row items-center gap-3 border-b border-sidebar-border px-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+        <img src="images/logo-placeholder.svg" alt="Logo BRF Online" class="h-8 w-8 shrink-0 rounded-md" />
+        <div class="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
+            <span class="font-heading truncate text-sm font-bold tracking-tight">BRF Online</span>
+            <span class="truncate text-[11px] opacity-75">Input &amp; Export</span>
+        </div>
+    </SidebarHeader>
+
+    <SidebarContent>
+        <SidebarGroup>
+            <SidebarGroupContent>
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton Href="@AppRoutes.Home" IsActive="@IsExactRoute("", "dashboard")"
+                                           Tooltip="Dashboard" Class="h-9 px-3">
+                            <Blazicon Svg="Lucide.LayoutDashboard" class="size-4 shrink-0" />
+                            <span>Dashboard</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+
+                    <AuthorizeView Policy="BrfReadAny">
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href="@AppRoutes.BrfList" IsActive="@IsPrefixRoute("brf")"
+                                               Tooltip="Daftar BRF" Class="h-9 px-3">
+                                <Blazicon Svg="Lucide.List" class="size-4 shrink-0" />
+                                <span>Daftar BRF</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </AuthorizeView>
+
+                    <AuthorizeView Policy="@Permissions.RankingRead">
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href="@AppRoutes.Ranking" IsActive="@IsExactRoute("ranking")"
+                                               Tooltip="Ranking BRF" Class="h-9 px-3">
+                                <Blazicon Svg="Lucide.Award" class="size-4 shrink-0" />
+                                <span>Ranking BRF</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </AuthorizeView>
+
+                    <AuthorizeView Policy="@Permissions.CriteriaManage">
+                        <SidebarMenuItem>
+                            <SidebarMenuButton Href="@AppRoutes.AdminCriteria"
+                                               IsActive="@IsExactRoute("admin/criteria")" Tooltip="Kriteria Penilaian"
+                                               Class="h-9 px-3">
+                                <Blazicon Svg="Lucide.Settings" class="size-4 shrink-0" />
+                                <span>Kriteria Penilaian</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </AuthorizeView>
+
+                    <AuthorizeView Policy="@Permissions.MasterDataAccess">
+                        @if (IsIconCollapsed)
+                        {
+                            <SidebarMenuItem>
+                                <SidebarMenuButton Href="@AppRoutes.MasterDataDepartments"
+                                                   IsActive="@IsPrefixRoute("masterdata")" Tooltip="Data Master" Class="h-9 px-3">
+                                    <Blazicon Svg="Lucide.Database" class="size-4 shrink-0" />
+                                    <span>Data Master</span>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        }
+                        else
+                        {
+                            <Collapsible @bind-IsOpen="_masterDataOpen">
+                                <SidebarMenuItem>
+                                    <CollapsibleTrigger
+                                        class="@Shell.Cn("peer/menu-button flex h-9 w-full cursor-pointer items-center justify-between rounded-md px-3 text-left text-sm outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2", IsPrefixRoute("masterdata") ? "bg-sidebar-accent/70 font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground")">
+                                        <span class="flex items-center gap-2 overflow-hidden">
+                                            <Blazicon Svg="Lucide.Database" class="size-4 shrink-0" />
+                                            <span class="truncate">Data Master</span>
+                                        </span>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent>
+                                        <SidebarMenuSub>
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton Href="@AppRoutes.MasterDataDepartments"
+                                                                      IsActive="@IsExactRoute("masterdata/departments", "masterdata")"
+                                                                      Class="h-9 gap-2 px-2.5 text-sm">
+                                                    <Blazicon Svg="Lucide.Building" class="size-4 shrink-0" />
+                                                    <span>Departemen</span>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton Href="@AppRoutes.MasterDataRoles"
+                                                                      IsActive="@IsExactRoute("masterdata/roles")"
+                                                                      Class="h-9 gap-2 px-2.5 text-sm">
+                                                    <Blazicon Svg="Lucide.Shield" class="size-4 shrink-0" />
+                                                    <span>Roles</span>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        </SidebarMenuSub>
+                                    </CollapsibleContent>
+                                </SidebarMenuItem>
+                            </Collapsible>
+                        }
+                    </AuthorizeView>
+                </SidebarMenu>
+            </SidebarGroupContent>
+        </SidebarGroup>
+    </SidebarContent>
+
+    <SidebarRail />
+</Sidebar>
+
+@code {
+    [CascadingParameter] public SidebarProvider? SidebarProvider { get; set; }
+
+    private bool _masterDataOpen;
+    private string _currentPath = string.Empty;
+
+    private bool IsIconCollapsed =>
+        SidebarProvider is not null && !SidebarProvider.IsMobile && SidebarProvider.State == "collapsed";
+
+    protected override void OnInitialized()
+    {
+        UpdateCurrentPath(Nav.Uri);
+        _masterDataOpen = IsPrefixRoute("masterdata");
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdateCurrentPath(e.Location);
+
+        if (IsPrefixRoute("masterdata") && !_masterDataOpen)
+        {
+            _masterDataOpen = true;
+        }
+
+        if (SidebarProvider is { IsMobile: true, MobileOpen: true })
+        {
+            SidebarProvider.CloseMobileSidebar();
+        }
+
+        StateHasChanged();
+    }
+
+    private void UpdateCurrentPath(string uri)
+    {
+        var path = Nav.ToBaseRelativePath(uri);
+        var qIdx = path.IndexOf('?');
+        if (qIdx >= 0) path = path[..qIdx];
+        _currentPath = path.Trim('/');
+    }
+
+    private bool IsExactRoute(params string[] paths)
+    {
+        foreach (var p in paths)
+        {
+            if (string.Equals(_currentPath, p, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool IsPrefixRoute(string prefix)
+        => string.Equals(_currentPath, prefix, StringComparison.OrdinalIgnoreCase) ||
+           _currentPath.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}
