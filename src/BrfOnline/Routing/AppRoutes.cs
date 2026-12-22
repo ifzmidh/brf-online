@@ -18,6 +18,7 @@ public static class AppRoutes
     public const string Ranking = "/ranking";
     public const string AdminCriteria = "/admin/criteria";
     public const string MasterData = "/masterdata";
+    public const string MasterDataUsers = "/masterdata/users";
     public const string MasterDataDepartments = "/masterdata/departments";
     public const string MasterDataRoles = "/masterdata/roles";
 
@@ -57,4 +58,5 @@ public static class AppRoutes
     public const string ApiCriteria = "api/criteria";
     public const string ApiRanking = "api/ranking";
     public const string ApiLookups = "api/lookups";
+    public const string ApiMasterData = "api/masterdata";
 }
