@@ -19,9 +19,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
   {
     base.OnModelCreating(modelBuilder);
 
+    modelBuilder.Entity<Roles>(entity =>
+    {
+      entity.HasKey(r => r.Id);
+      entity.HasIndex(r => r.Code).IsUnique();
+      entity.Property(r => r.Code).HasMaxLength(50);
+      entity.Property(r => r.Name).HasMaxLength(150);
+    });
+
+    modelBuilder.Entity<Departements>(entity =>
+    {
+      entity.HasKey(d => d.Id);
+      entity.HasIndex(d => d.Code).IsUnique();
+      entity.Property(d => d.Code).HasMaxLength(50);
+      entity.Property(d => d.Name).HasMaxLength(150);
+    });
+
     modelBuilder.Entity<Users>(entity =>
     {
       entity.HasKey(u => u.Id);
+      entity.Property(u => u.FullName).HasMaxLength(150);
 
       entity.HasOne(u => u.Role)
                   .WithMany()
@@ -38,6 +55,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
       entity.HasKey(a => a.Id);
       entity.HasIndex(a => a.Email).IsUnique();
+      entity.Property(a => a.Email).HasMaxLength(256);
 
       entity.HasOne(a => a.User)
                   .WithOne()
