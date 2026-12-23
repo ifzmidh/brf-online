@@ -106,6 +106,71 @@ namespace BrfOnline.Migrations
                     b.ToTable("Departements");
                 });
 
+            modelBuilder.Entity("BrfOnline.Entities.QuestionRatePriorities", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PriorityPercentage")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Question")
+                        .IsUnique();
+
+                    b.ToTable("QuestionRatePriorities");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.RatePriorities", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BrfId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("QuestionRatePriorityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Rate")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionRatePriorityId");
+
+                    b.HasIndex("BrfId", "QuestionRatePriorityId")
+                        .IsUnique();
+
+                    b.ToTable("RatePriorities");
+                });
+
             modelBuilder.Entity("BrfOnline.Entities.Roles", b =>
                 {
                     b.Property<Guid>("Id")
@@ -541,6 +606,25 @@ namespace BrfOnline.Migrations
                     b.Navigation("History");
 
                     b.Navigation("SupportingData");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.RatePriorities", b =>
+                {
+                    b.HasOne("BrfOnline.Entities.Brf", "Brf")
+                        .WithMany()
+                        .HasForeignKey("BrfId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BrfOnline.Entities.QuestionRatePriorities", "QuestionRatePriority")
+                        .WithMany()
+                        .HasForeignKey("QuestionRatePriorityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Brf");
+
+                    b.Navigation("QuestionRatePriority");
                 });
 
             modelBuilder.Entity("BrfOnline.Entities.Users", b =>

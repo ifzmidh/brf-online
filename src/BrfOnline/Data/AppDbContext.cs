@@ -12,6 +12,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
   public DbSet<UsersAuth> UsersAuth => Set<UsersAuth>();
   public DbSet<Roles> Roles => Set<Roles>();
   public DbSet<Departements> Departements => Set<Departements>();
+  public DbSet<QuestionRatePriorities> QuestionRatePriorities => Set<QuestionRatePriorities>();
+  public DbSet<RatePriorities> RatePriorities => Set<RatePriorities>();
 
   public DbSet<Brf> Brfs => Set<Brf>();
 
@@ -21,46 +23,67 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     modelBuilder.Entity<Roles>(entity =>
     {
-      entity.HasKey(r => r.Id);
-      entity.HasIndex(r => r.Code).IsUnique();
-      entity.Property(r => r.Code).HasMaxLength(50);
-      entity.Property(r => r.Name).HasMaxLength(150);
+      entity.HasKey(x => x.Id);
+      entity.HasIndex(x => x.Code).IsUnique();
+      entity.Property(x => x.Code).HasMaxLength(50);
+      entity.Property(x => x.Name).HasMaxLength(150);
     });
 
     modelBuilder.Entity<Departements>(entity =>
     {
-      entity.HasKey(d => d.Id);
-      entity.HasIndex(d => d.Code).IsUnique();
-      entity.Property(d => d.Code).HasMaxLength(50);
-      entity.Property(d => d.Name).HasMaxLength(150);
+      entity.HasKey(x => x.Id);
+      entity.HasIndex(x => x.Code).IsUnique();
+      entity.Property(x => x.Code).HasMaxLength(50);
+      entity.Property(x => x.Name).HasMaxLength(150);
     });
 
     modelBuilder.Entity<Users>(entity =>
     {
-      entity.HasKey(u => u.Id);
-      entity.Property(u => u.FullName).HasMaxLength(150);
+      entity.HasKey(x => x.Id);
+      entity.Property(x => x.FullName).HasMaxLength(150);
 
-      entity.HasOne(u => u.Role)
+      entity.HasOne(x => x.Role)
                   .WithMany()
-                  .HasForeignKey(u => u.RoleId)
+                  .HasForeignKey(x => x.RoleId)
                   .OnDelete(DeleteBehavior.Restrict);
 
-      entity.HasOne(u => u.Department)
+      entity.HasOne(x => x.Department)
                   .WithMany()
-                  .HasForeignKey(u => u.DepartmentId)
+                  .HasForeignKey(x => x.DepartmentId)
                   .OnDelete(DeleteBehavior.Restrict);
     });
 
     modelBuilder.Entity<UsersAuth>(entity =>
     {
-      entity.HasKey(a => a.Id);
-      entity.HasIndex(a => a.Email).IsUnique();
-      entity.Property(a => a.Email).HasMaxLength(256);
+      entity.HasKey(x => x.Id);
+      entity.HasIndex(x => x.Email).IsUnique();
+      entity.Property(x => x.Email).HasMaxLength(256);
 
-      entity.HasOne(a => a.User)
+      entity.HasOne(x => x.User)
                   .WithOne()
                   .HasForeignKey<UsersAuth>(a => a.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
+    });
+
+    modelBuilder.Entity<QuestionRatePriorities>(entity =>
+    {
+      entity.HasKey(x => x.Id);
+      entity.HasIndex(x => x.Question).IsUnique();
+      entity.Property(x => x.Question).HasMaxLength(256);
+    });
+
+    modelBuilder.Entity<RatePriorities>(entity =>
+    {
+      entity.HasKey(x => x.Id);
+      entity.HasIndex(x => new { x.BrfId, x.QuestionRatePriorityId }).IsUnique();
+      entity.HasOne(x => x.Brf)
+                  .WithMany()
+                  .HasForeignKey(x => x.BrfId)
+                  .OnDelete(DeleteBehavior.Cascade);
+      entity.HasOne(x => x.QuestionRatePriority)
+                  .WithMany()
+                  .HasForeignKey(x => x.QuestionRatePriorityId)
+                  .OnDelete(DeleteBehavior.Restrict);
     });
   }
 }

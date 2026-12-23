@@ -59,4 +59,5 @@ public static class AppRoutes
     public const string ApiRanking = "api/ranking";
     public const string ApiLookups = "api/lookups";
     public const string ApiMasterData = "api/masterdata";
+    public const string ApiRatePriorities = "api/rate-priorities";
 }
