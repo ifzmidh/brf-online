@@ -45,22 +45,29 @@ src/BrfOnline/
 │   └── Routes.razor               # Blazor Router & AuthorizeRouteView
 ├── Controllers/                   # MVC REST API Controllers (/api/*)
 │   ├── ApiControllerBase.cs
+│   ├── AuthController.cs
 │   ├── BrfController.cs
 │   ├── CriteriaController.cs
 │   ├── LookupsController.cs
 │   ├── MasterDataController.cs
 │   ├── RankingController.cs
+│   ├── RatePrioritiesController.cs
 │   └── ScoringController.cs
-├── Data/                          # Infrastruktur database (EF Core)
-│   └── AppDbContext.cs            # DbContext, DbSet, & konfigurasi mapping SQL Server
+├── Data/                          # Infrastruktur database (EF Core) & seeder
+│   ├── AppDbContext.cs            # DbContext, DbSet, & konfigurasi mapping SQL Server
+│   └── DbSeeder.cs                # Idempotent seeder (--seed)
 ├── Dtos/                          # Request/Response DTOs, Query models, Scoring & Lookup DTOs
 │   ├── ApiModels.cs
+│   ├── AuthModels.cs
 │   ├── LookupModels.cs
 │   ├── MasterDataModels.cs
+│   ├── RatePriorityModels.cs
 │   └── ScoringModels.cs
 ├── Entities/                      # Entitas domain & tabel EF Core (SQL Server)
 │   ├── BrfModels.cs
 │   ├── DepartementsModels.cs
+│   ├── QuestionRatePrioritiesModels.cs
+│   ├── RatePrioritiesModels.cs
 │   ├── RolesModels.cs
 │   └── UsersModels.cs
 ├── Migrations/                    # EF Core Migrations (di-generate oleh dotnet ef)
@@ -75,13 +82,16 @@ src/BrfOnline/
 │   └── AppRoutes.cs               # Konstanta route terpusat (UI & API)
 ├── Services/
 │   ├── Brf/                       # Store in-memory, API client abstraction, & PDF builder
-│   ├── Login/                     # AuthService (validasi kredensial & OTP via EF Core)
-│   ├── MasterData/                # IMasterDataService & MasterDataService (EF Core)
+│   ├── Login/                     # AuthService & JwtTokenService (DB OTP + JWT)
+│   ├── MasterData/                # IRolesService, IDepartmentsService, IUsersService (EF Core)
+│   ├── RatePriorities/            # IRatePrioritiesService & RatePrioritiesService (EF Core)
 │   └── Scoring/                   # Kalkulator skor berbobot (ScoreCalculator)
-├── Validation/                    # FluentValidation untuk BRF & Master Data
+├── Validation/                    # FluentValidation untuk Auth, BRF, Master Data, & Rate Priorities
+│   ├── AuthValidators.cs
 │   ├── BrfDraftValidator.cs
 │   ├── BrfFinalValidator.cs
 │   ├── MasterDataValidators.cs
+│   ├── RatePriorityValidators.cs
 │   └── ValidationHelpers.cs
 ├── wwwroot/                       # Static assets (CSS, JS, images, config, favicon)
 │   ├── input.css                  # Tailwind CSS v4 entry & theme tokens (light/dark)
