@@ -53,6 +53,7 @@ public static class AppRoutes
     public static string BrfPdfApiUrl(Guid id) => $"/api/brf/{id}/pdf";
 
     // MVC API Controller Routes
+    public const string ApiAuth = "api/auth";
     public const string ApiBrf = "api/brf";
     public const string ApiScoring = "api/brf/{brfId:guid}/score";
     public const string ApiCriteria = "api/criteria";

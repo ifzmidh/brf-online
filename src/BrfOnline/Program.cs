@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using BrfOnline.Auth;
 using BrfOnline.Components;
 using BrfOnline.Data;
@@ -8,9 +9,12 @@ using BrfOnline.Services.Login;
 using BrfOnline.Services.MasterData;
 using BrfOnline.Services.RatePriorities;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -24,9 +28,53 @@ builder.Services.AddControllers();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Authentication & Policy-based Authorization (shared across MVC Controllers & Blazor Components)
-builder.Services.AddAuthentication(MockAuthHandler.SchemeName)
+// Options (JWT)
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.AddSingleton<JwtSigningKeyProvider>();
+
+// Authentication (Dual-scheme: JWT Bearer untuk API Bearer token, MockAuth untuk Blazor UI & kompatibilitas dev)
+const string AppAuthScheme = "AppAuth";
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultScheme = AppAuthScheme;
+        options.DefaultAuthenticateScheme = AppAuthScheme;
+        options.DefaultChallengeScheme = AppAuthScheme;
+    })
+    .AddPolicyScheme(AppAuthScheme, AppAuthScheme, options =>
+    {
+        options.ForwardDefaultSelector = ctx =>
+        {
+            var authHeader = ctx.Request.Headers.Authorization.ToString();
+            if (ctx.Request.Path.StartsWithSegments("/api") &&
+                authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                return JwtBearerDefaults.AuthenticationScheme;
+            }
+
+            return MockAuthHandler.SchemeName;
+        };
+    })
+    .AddJwtBearer()
     .AddScheme<AuthenticationSchemeOptions, MockAuthHandler>(MockAuthHandler.SchemeName, null);
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<JwtSigningKeyProvider, IOptions<JwtOptions>>((jwtOptions, keyProvider, opt) =>
+    {
+        var cfg = opt.Value;
+        jwtOptions.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = cfg.Issuer,
+            ValidateAudience = true,
+            ValidAudience = cfg.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = keyProvider.SecurityKey,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role
+        };
+    });
 
 builder.Services.AddAuthorization(options =>
 {
@@ -50,6 +98,7 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddSingleton<BrfStore>();
 builder.Services.AddScoped<IBrfApiClient, MockBrfApiClient>();
 builder.Services.AddScoped<IPasswordHasher<UsersAuth>, PasswordHasher<UsersAuth>>();
+builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IRolesService, RolesService>();
 builder.Services.AddScoped<IDepartmentsService, DepartmentsService>();
