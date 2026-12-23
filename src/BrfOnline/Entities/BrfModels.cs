@@ -112,6 +112,7 @@ public class Brf
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     // Ringkasan skor opsional untuk tampilan daftar/riwayat
+    [Precision(18, 2)]
     public decimal? TotalScore { get; set; }
     public List<BrfHistoryItem> History { get; set; } = [];
 }

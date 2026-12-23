@@ -6,6 +6,7 @@ using BrfOnline.Services;
 using BrfOnline.Services.Brf;
 using BrfOnline.Services.Login;
 using BrfOnline.Services.MasterData;
+using BrfOnline.Services.RatePriorities;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -51,6 +52,7 @@ builder.Services.AddScoped<IBrfApiClient, MockBrfApiClient>();
 builder.Services.AddScoped<IPasswordHasher<UsersAuth>, PasswordHasher<UsersAuth>>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IMasterDataService, MasterDataService>();
+builder.Services.AddScoped<IRatePrioritiesService, RatePrioritiesService>();
 builder.Services.AddScoped<SonnerService>();
 builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
 

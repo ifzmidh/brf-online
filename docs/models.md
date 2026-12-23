@@ -45,7 +45,7 @@ Dokumen ini menjelaskan seluruh entitas di `src/BrfOnline/Entities/` dan DTO di 
 - **`Brf`** *(Tabel Utama)*
   - `Id` (`Guid`), `DocumentNumber` (`string?`), `Status` (`BrfStatus` — disimpan sebagai `string`: `Draft`, `Final`, `Reviewed`, `Scored`)
   - `RequestType`, `Title`, `Department`, `Facilitator?`, `FillDate` (`DateOnly`), `AdditionalComments?`, `FilledBy`, `UpdatedAt`
-  - `TotalScore` (`decimal?`, precision `5, 2`)
+  - `TotalScore` (`decimal?`, precision `18, 2`)
 - **Owned Types (`[Owned]` → Kolom JSON di SQL Server):**
   - `BrfDescription` (`Owner`: `DocumentOwner`, `Pic`: `PersonInCharge`, `AlignedWithRkWpb`: `AlignedWithRkWpb`)
   - `SupportingData` & `BusinessAnalysis` (`List<YesNoItem>`)
