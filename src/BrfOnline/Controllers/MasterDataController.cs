@@ -12,7 +12,8 @@ namespace BrfOnline.Controllers;
 public sealed class MasterDataController(
     IRolesService rolesService,
     IDepartmentsService departmentsService,
-    IUsersService usersService) : ApiControllerBase
+    IUsersService usersService,
+    ITimelineService timelineService) : ApiControllerBase
 {
     // Roles
     [HttpGet("roles")]
@@ -91,6 +92,34 @@ public sealed class MasterDataController(
     public async Task<IActionResult> DeleteUser(Guid id, CancellationToken ct)
     {
         var result = await usersService.DeleteUserAsync(id, ct);
+        return result.IsSuccess ? NoContent() : ToActionResult(result);
+    }
+
+    // Timelines
+    [HttpGet("timelines")]
+    public async Task<IActionResult> GetTimelines([FromQuery] MasterDataQuery query, CancellationToken ct)
+        => ToActionResult(await timelineService.GetTimelinesAsync(query, ct));
+
+    [HttpGet("timelines/active")]
+    public async Task<IActionResult> GetActiveTimelines(CancellationToken ct)
+        => ToActionResult(await timelineService.GetActiveTimelinesAsync(ct));
+
+    [HttpGet("timelines/{id:guid}")]
+    public async Task<IActionResult> GetTimelineById(Guid id, CancellationToken ct)
+        => ToActionResult(await timelineService.GetTimelineByIdAsync(id, ct));
+
+    [HttpPost("timelines")]
+    public async Task<IActionResult> CreateTimeline([FromBody] TimelineUpsertRequest request, CancellationToken ct)
+        => ToActionResult(await timelineService.CreateTimelineAsync(request, ct));
+
+    [HttpPut("timelines/{id:guid}")]
+    public async Task<IActionResult> UpdateTimeline(Guid id, [FromBody] TimelineUpsertRequest request, CancellationToken ct)
+        => ToActionResult(await timelineService.UpdateTimelineAsync(id, request, ct));
+
+    [HttpDelete("timelines/{id:guid}")]
+    public async Task<IActionResult> DeleteTimeline(Guid id, CancellationToken ct)
+    {
+        var result = await timelineService.DeleteTimelineAsync(id, ct);
         return result.IsSuccess ? NoContent() : ToActionResult(result);
     }
 }

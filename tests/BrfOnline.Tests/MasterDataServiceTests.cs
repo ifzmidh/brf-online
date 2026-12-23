@@ -274,7 +274,10 @@ public class MasterDataServiceTests
         await using var _ = db;
 
         var admin = MockUsers.FindById("admin-1");
-        var controller = new MasterDataController(roles, departments, users)
+        var timelineOptions = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"MasterDataTimeline_{Guid.NewGuid():N}")
+            .Options;
+        var controller = new MasterDataController(roles, departments, users, new TimelineService(new TestDbContextFactory(timelineOptions)))
         {
             ControllerContext = new ControllerContext
             {

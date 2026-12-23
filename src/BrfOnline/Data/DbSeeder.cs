@@ -88,6 +88,7 @@ public static class DbSeeder
         await SeedQuestionRatePrioritiesAsync(db, now, ct);
         await SeedRatePrioritiesAsync(db, now, ct);
         await SeedAnnouncementsAsync(db, now, ct);
+        await SeedTimelinesAsync(db, now, ct);
 
         logger?.LogInformation("Seeding database BRF Online selesai. Users baru ditambahkan: {UsersAdded}.", usersAdded);
     }
@@ -443,6 +444,73 @@ public static class DbSeeder
             }
 
             db.Announcements.Add(item);
+            added = true;
+        }
+
+        if (added)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    private static async Task SeedTimelinesAsync(
+        AppDbContext db,
+        DateTime now,
+        CancellationToken ct)
+    {
+        var existingSequences = await db.Timelines
+            .AsNoTracking()
+            .Select(t => t.Sequence)
+            .ToListAsync(ct);
+        var sequenceSet = new HashSet<int>(existingSequences);
+        var today = DateOnly.FromDateTime(now);
+
+        Timeline[] samples =
+        [
+            new()
+            {
+                Id = Guid.Parse("55555555-5555-5555-5555-555555555501"),
+                Question = "Pengajuan & Finalisasi Dokumen BRF",
+                Sequence = 1,
+                StartDate = today.AddDays(-7),
+                EndDate = today.AddDays(7),
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            },
+            new()
+            {
+                Id = Guid.Parse("55555555-5555-5555-5555-555555555502"),
+                Question = "Review Kelengkapan oleh Business Solution",
+                Sequence = 2,
+                StartDate = today.AddDays(8),
+                EndDate = today.AddDays(14),
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            },
+            new()
+            {
+                Id = Guid.Parse("55555555-5555-5555-5555-555555555503"),
+                Question = "Penilaian Prioritas & Pemeringkatan BRF",
+                Sequence = 3,
+                StartDate = today.AddDays(15),
+                EndDate = today.AddDays(21),
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            }
+        ];
+
+        var added = false;
+        foreach (var item in samples)
+        {
+            if (sequenceSet.Contains(item.Sequence))
+            {
+                continue;
+            }
+
+            db.Timelines.Add(item);
             added = true;
         }
 

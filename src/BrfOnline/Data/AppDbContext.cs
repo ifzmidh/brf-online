@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
   public DbSet<QuestionRatePriorities> QuestionRatePriorities => Set<QuestionRatePriorities>();
   public DbSet<RatePriorities> RatePriorities => Set<RatePriorities>();
   public DbSet<Announcement> Announcements => Set<Announcement>();
+  public DbSet<Timeline> Timelines => Set<Timeline>();
 
   public DbSet<Brf> Brfs => Set<Brf>();
 
@@ -94,6 +95,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
       entity.Property(x => x.Category).HasMaxLength(50);
       entity.Property(x => x.CreatedBy).HasMaxLength(150);
       entity.HasIndex(x => new { x.IsPublished, x.IsPinned, x.CreatedAt });
+    });
+
+    modelBuilder.Entity<Timeline>(entity =>
+    {
+      entity.HasKey(x => x.Id);
+      entity.HasIndex(x => new { x.Sequence }).IsUnique();
+      entity.Property(x => x.Question).HasMaxLength(200);
     });
   }
 }

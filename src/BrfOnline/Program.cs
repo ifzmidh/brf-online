@@ -104,6 +104,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IRolesService, RolesService>();
 builder.Services.AddScoped<IDepartmentsService, DepartmentsService>();
 builder.Services.AddScoped<IUsersService, UsersService>();
+builder.Services.AddScoped<ITimelineService, TimelineService>();
 builder.Services.AddScoped<IRatePrioritiesService, RatePrioritiesService>();
 builder.Services.AddScoped<IAnnouncementsService, AnnouncementsService>();
 builder.Services.AddScoped<SonnerService>();

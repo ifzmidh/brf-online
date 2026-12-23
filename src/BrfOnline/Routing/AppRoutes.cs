@@ -22,6 +22,7 @@ public static class AppRoutes
     public const string MasterDataUsers = "/masterdata/users";
     public const string MasterDataDepartments = "/masterdata/departments";
     public const string MasterDataRoles = "/masterdata/roles";
+    public const string MasterDataTimelines = "/masterdata/timelines";
 
     public const string Forbidden = "/403";
     public const string NotFound = "/not-found";
