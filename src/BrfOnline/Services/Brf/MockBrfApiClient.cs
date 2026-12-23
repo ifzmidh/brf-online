@@ -1,8 +1,10 @@
 using BrfOnline.Auth;
-using BrfOnline.Models;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
 using Microsoft.Extensions.DependencyInjection;
+using BrfModel = BrfOnline.Entities.Brf;
 
-namespace BrfOnline.Services.Api;
+namespace BrfOnline.Services.Brf;
 
 /// <summary>
 /// Scoped service adapter yang menghubungkan sesi pengguna aktif ke BrfStore server.
@@ -33,25 +35,25 @@ public sealed class MockBrfApiClient : IBrfApiClient
     public Task<ApiResult<BrfDashboardSummary>> GetDashboardSummaryAsync(CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.GetDashboardSummary(user), ct);
 
-    public Task<ApiResult<PagedResult<Brf>>> GetBrfsAsync(BrfListQuery query, CancellationToken ct = default)
+    public Task<ApiResult<PagedResult<BrfModel>>> GetBrfsAsync(BrfListQuery query, CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.GetBrfs(query, user), ct);
 
-    public Task<ApiResult<Brf>> GetBrfAsync(Guid id, CancellationToken ct = default)
+    public Task<ApiResult<BrfModel>> GetBrfAsync(Guid id, CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.GetBrf(id, user), ct);
 
-    public Task<ApiResult<Brf>> CreateBrfAsync(Brf brf, CancellationToken ct = default)
+    public Task<ApiResult<BrfModel>> CreateBrfAsync(BrfModel brf, CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.CreateBrf(brf, user), ct);
 
-    public Task<ApiResult<Brf>> UpdateBrfAsync(Guid id, Brf brf, CancellationToken ct = default)
+    public Task<ApiResult<BrfModel>> UpdateBrfAsync(Guid id, BrfModel brf, CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.UpdateBrf(id, brf, user), ct);
 
     public Task<ApiResult<bool>> DeleteBrfAsync(Guid id, CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.DeleteBrf(id, user), ct);
 
-    public Task<ApiResult<Brf>> FinalizeBrfAsync(Guid id, CancellationToken ct = default)
+    public Task<ApiResult<BrfModel>> FinalizeBrfAsync(Guid id, CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.FinalizeBrf(id, user), ct);
 
-    public Task<ApiResult<Brf>> SaveConclusionAsync(Guid id, Conclusion conclusion, CancellationToken ct = default)
+    public Task<ApiResult<BrfModel>> SaveConclusionAsync(Guid id, Conclusion conclusion, CancellationToken ct = default)
         => ExecuteAuthenticated(user => _store.SaveConclusion(id, conclusion, user), ct);
 
     public Task<ApiResult<BrfScore?>> GetScoreAsync(Guid brfId, CancellationToken ct = default)

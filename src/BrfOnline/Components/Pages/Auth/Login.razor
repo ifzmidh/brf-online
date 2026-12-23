@@ -1,0 +1,154 @@
+@namespace BrfOnline.Components.Pages.Auth
+@layout AuthLayout
+@attribute [Route(AppRoutes.Login)]
+@attribute [AllowAnonymous]
+@inject MockAuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+@inject SonnerService Sonner
+
+<PageTitle>Masuk - BRF Online</PageTitle>
+
+<Card class="shadow-md">
+    <CardHeader Class="space-y-1">
+        <CardTitle Class="text-xl">Masuk ke Akun</CardTitle>
+        <CardDescription>
+            Masukkan email korporat Anda atau pilih akun demo di bawah untuk pengujian peran.
+        </CardDescription>
+    </CardHeader>
+
+    <CardContent Class="space-y-4">
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <Alert Variant="AlertVariant.Destructive" Title="Gagal Masuk">
+                @_error
+            </Alert>
+        }
+
+        <div class="space-y-3">
+            <Field Label="Email" Required="true" Error="@_emailError">
+                <Input Type="email"
+                       Value="@_email"
+                       ValueChanged="v => _email = v"
+                       Placeholder="nama@pertamina-placeholder.com" />
+            </Field>
+
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <Label For="login-password">Kata Sandi <span class="ml-0.5 text-destructive" aria-hidden="true">*</span></Label>
+                    <a href="@AppRoutes.ForgotPassword" class="text-xs font-medium text-primary hover:underline">
+                        Lupa kata sandi?
+                    </a>
+                </div>
+                <Input id="login-password"
+                       Type="password"
+                       Value="@_password"
+                       ValueChanged="v => _password = v"
+                       Placeholder="Masukkan kata sandi..." />
+                @if (!string.IsNullOrWhiteSpace(_passwordError))
+                {
+                    <p class="text-sm font-medium text-destructive">@_passwordError</p>
+                }
+            </div>
+
+            <Button Class="w-full" IsLoading="_submitting" OnClick="HandleLoginAsync">
+                Masuk
+            </Button>
+        </div>
+
+        <div class="relative py-1">
+            <Separator />
+            <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                Atau Login Cepat (Demo)
+            </span>
+        </div>
+
+        <div class="max-h-60 space-y-1.5 overflow-y-auto pr-1">
+            @foreach (var user in MockUsers.All)
+            {
+                var isCurrent = AuthProvider.IsAuthenticated && user.Id == AuthProvider.CurrentUser.Id;
+                <button @key="user.Id"
+                        type="button"
+                        disabled="@_submitting"
+                        class="@Shell.Cn("flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", isCurrent ? "border-primary/40 bg-primary/5" : "border-border bg-background")"
+                        @onclick="() => QuickLoginAsync(user)">
+                    <div class="flex min-w-0 items-center gap-2.5">
+                        <Avatar Size="AvatarSize.Sm"
+                                Fallback="@user.Initials"
+                                Class="[&>span]:bg-primary [&>span]:text-xs [&>span]:font-semibold [&>span]:text-primary-foreground" />
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-medium text-foreground">@user.Name</p>
+                            <p class="truncate text-xs text-muted-foreground">@user.Email</p>
+                        </div>
+                    </div>
+                    <Badge Variant="@GetRoleBadgeVariant(user.Role)" Class="shrink-0 px-2 py-0.5 text-[11px]">
+                        @user.Role
+                    </Badge>
+                </button>
+            }
+        </div>
+    </CardContent>
+
+    <CardFooter Class="justify-center border-t pt-4">
+        <p class="text-xs text-muted-foreground">
+            Mode simulasi autentikasi aktif (MockAuth).
+        </p>
+    </CardFooter>
+</Card>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+
+    private string _email = MockUsers.Default.Email;
+    private string _password = string.Empty;
+    private string? _error;
+    private string? _emailError;
+    private string? _passwordError;
+    private bool _submitting;
+
+    private async Task HandleLoginAsync()
+    {
+        _error = null;
+        _emailError = string.IsNullOrWhiteSpace(_email) ? "Email wajib diisi." : null;
+        _passwordError = string.IsNullOrWhiteSpace(_password) ? "Kata sandi wajib diisi." : null;
+
+        if (_emailError is not null || _passwordError is not null)
+        {
+            return;
+        }
+
+        var matched = MockUsers.All.FirstOrDefault(u =>
+            string.Equals(u.Email, _email.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (matched is null)
+        {
+            _error = "Email tidak terdaftar. Gunakan salah satu email akun demo di bawah.";
+            return;
+        }
+
+        await CompleteLoginAsync(matched);
+    }
+
+    private Task QuickLoginAsync(MockUser user) => RedirectToOtpAsync(user);
+
+    private async Task CompleteLoginAsync(MockUser user)
+    {
+        await RedirectToOtpAsync(user);
+    }
+
+    private async Task RedirectToOtpAsync(MockUser user)
+    {
+        _submitting = true;
+        await Task.Delay(150);
+        _submitting = false;
+
+        Sonner.Info("Kode OTP terkirim (Demo)", $"Masukkan kode 123456 untuk {user.Email}");
+        Nav.NavigateTo(AppRoutes.VerifyOtpUrl(user.Email, "login", ReturnUrl));
+    }
+
+    private static BadgeVariant GetRoleBadgeVariant(string role) => role switch
+    {
+        "Admin" => BadgeVariant.Default,
+        "Business Solution" => BadgeVariant.Outline,
+        _ => BadgeVariant.Secondary
+    };
+}

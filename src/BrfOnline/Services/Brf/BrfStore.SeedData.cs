@@ -1,7 +1,9 @@
-using BrfOnline.Models;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
 using BrfOnline.Services.Scoring;
+using BrfModel = BrfOnline.Entities.Brf;
 
-namespace BrfOnline.Services.Api;
+namespace BrfOnline.Services.Brf;
 
 public sealed partial class BrfStore
 {
@@ -18,12 +20,12 @@ public sealed partial class BrfStore
         ConclusionCategories = ["New Application", "Enhancement", "Integration"]
     };
 
-    private List<Brf> SeedBrfs()
+    private List<BrfModel> SeedBrfs()
     {
         var year = DateTime.Today.Year;
         return
         [
-            new Brf
+            new BrfModel
             {
                 Id = Guid.Parse("11111111-1111-1111-1111-111111111101"),
                 DocumentNumber = $"BRF/{year}/0001",
@@ -87,7 +89,7 @@ public sealed partial class BrfStore
                     new() { Timestamp = DateTime.UtcNow.AddDays(-2), Actor = "Rina Kusuma", Action = "Penilaian disimpan (Skor: 84.5)" }
                 ]
             },
-            new Brf
+            new BrfModel
             {
                 Id = Guid.Parse("11111111-1111-1111-1111-111111111102"),
                 DocumentNumber = $"BRF/{year}/0002",
@@ -128,7 +130,7 @@ public sealed partial class BrfStore
                     new() { Timestamp = DateTime.UtcNow.AddDays(-5), Actor = "Budi Santoso", Action = "Kesimpulan & Rekomendasi disimpan" }
                 ]
             },
-            new Brf
+            new BrfModel
             {
                 Id = Guid.Parse("11111111-1111-1111-1111-111111111103"),
                 DocumentNumber = $"BRF/{year}/0003",
@@ -161,7 +163,7 @@ public sealed partial class BrfStore
                     new() { Timestamp = DateTime.UtcNow.AddDays(-6), Actor = "Andi Wijaya", Action = $"Difinalisasi (BRF/{year}/0003)" }
                 ]
             },
-            new Brf
+            new BrfModel
             {
                 Id = Guid.Parse("11111111-1111-1111-1111-111111111104"),
                 DocumentNumber = null,
@@ -185,7 +187,7 @@ public sealed partial class BrfStore
                     new() { Timestamp = DateTime.UtcNow.AddDays(-1), Actor = "Bambang Nugroho", Action = "Draft dibuat" }
                 ]
             },
-            new Brf
+            new BrfModel
             {
                 Id = Guid.Parse("11111111-1111-1111-1111-111111111105"),
                 DocumentNumber = null,

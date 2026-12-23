@@ -1,10 +1,11 @@
 using BrfOnline.Auth;
+using BrfOnline.Components;
 using BrfOnline.Data;
-using BrfOnline.Models;
+using BrfOnline.Entities;
 using BrfOnline.Services;
-using BrfOnline.Services.Api;
+using BrfOnline.Services.Brf;
+using BrfOnline.Services.Login;
 using BrfOnline.Services.MasterData;
-using BrfOnline.Views.Shared;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -17,12 +18,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddDbContextFactory<AppDbContext>(options =>
     options.UseSqlServer(connectionString), ServiceLifetime.Scoped);
 
-// MVC API Controllers + Interactive Server Razor Views (ShellUI)
+// MVC API Controllers + Interactive Server Razor Components (ShellUI)
 builder.Services.AddControllers();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Authentication & Policy-based Authorization (shared across MVC Controllers & Views)
+// Authentication & Policy-based Authorization (shared across MVC Controllers & Blazor Components)
 builder.Services.AddAuthentication(MockAuthHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, MockAuthHandler>(MockAuthHandler.SchemeName, null);
 
@@ -48,6 +49,7 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddSingleton<BrfStore>();
 builder.Services.AddScoped<IBrfApiClient, MockBrfApiClient>();
 builder.Services.AddScoped<IPasswordHasher<UsersAuth>, PasswordHasher<UsersAuth>>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IMasterDataService, MasterDataService>();
 builder.Services.AddScoped<SonnerService>();
 builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
@@ -106,7 +108,7 @@ app.MapFallback("/api/{**slug}", () => Results.NotFound(new
     errors = (object?)null
 }));
 
-// Map Interactive ShellUI Views
+// Map Interactive Blazor Components (ShellUI)
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

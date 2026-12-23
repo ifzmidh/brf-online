@@ -1,5 +1,5 @@
 using BrfOnline.Auth;
-using BrfOnline.Models;
+using BrfOnline.Dtos;
 using BrfOnline.Routing;
 using BrfOnline.Services.MasterData;
 using Microsoft.AspNetCore.Authorization;

@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @source "../Components/**/*.razor";
 @source "../Components/**/*.cs";
-@source "../Views/**/*.razor";
-@source "../Views/**/*.cs";
 @custom-variant dark (&:is(.dark *));
 
 :root {

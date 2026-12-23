@@ -1,4 +1,4 @@
-using BrfOnline.Models;
+using BrfOnline.Dtos;
 
 namespace BrfOnline.Services.MasterData;
 

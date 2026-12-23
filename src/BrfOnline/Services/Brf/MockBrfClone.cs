@@ -1,10 +1,12 @@
-using BrfOnline.Models;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
+using BrfModel = BrfOnline.Entities.Brf;
 
-namespace BrfOnline.Services.Api;
+namespace BrfOnline.Services.Brf;
 
 internal static class MockBrfClone
 {
-    internal static Brf Clone(Brf src) => new()
+    internal static BrfModel Clone(BrfModel src) => new()
     {
         Id = src.Id,
         DocumentNumber = src.DocumentNumber,

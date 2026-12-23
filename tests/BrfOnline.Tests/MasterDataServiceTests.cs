@@ -1,7 +1,8 @@
 using BrfOnline.Auth;
 using BrfOnline.Controllers;
 using BrfOnline.Data;
-using BrfOnline.Models;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
 using BrfOnline.Services.MasterData;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;

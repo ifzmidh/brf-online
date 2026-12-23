@@ -20,7 +20,7 @@ Aplikasi web full-stack untuk pengajuan, ulasan (*review*), penilaian berbobot, 
 | **Runtime & Server** | .NET 10 (`Microsoft.NET.Sdk.Web`, `RollForward=Major`) |
 | **Backend & Routing** | ASP.NET Core MVC Controllers + `AppRoutes` terpusat |
 | **Database & ORM** | SQL Server + Entity Framework Core 10 (`SqlServer` & `Design`) |
-| **Frontend UI** | Blazor Interactive Server Views + **ShellUI** (`0.4.2`) |
+| **Frontend UI** | Blazor Interactive Server Components + **ShellUI** (`0.4.2`) |
 | **Styling & Tipografi** | Tailwind CSS v4 (`@tailwindcss/cli`), Plus Jakarta Sans (Heading) & Inter (Body) |
 | **Validasi** | FluentValidation |
 | **Testing** | xUnit & bUnit |

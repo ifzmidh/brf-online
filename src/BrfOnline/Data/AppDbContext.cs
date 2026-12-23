@@ -1,4 +1,4 @@
-using BrfOnline.Models;
+using BrfOnline.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace BrfOnline.Data;

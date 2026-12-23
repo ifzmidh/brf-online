@@ -1,6 +1,7 @@
 using BrfOnline.Auth;
-using BrfOnline.Models;
-using BrfOnline.Services.Api;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
+using BrfOnline.Services.Brf;
 using BrfOnline.Validation;
 using Microsoft.JSInterop;
 

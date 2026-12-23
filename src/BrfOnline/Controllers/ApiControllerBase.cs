@@ -1,5 +1,5 @@
 using BrfOnline.Auth;
-using BrfOnline.Models;
+using BrfOnline.Dtos;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BrfOnline.Controllers;

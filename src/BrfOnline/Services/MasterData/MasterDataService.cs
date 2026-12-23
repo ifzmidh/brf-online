@@ -1,5 +1,6 @@
 using BrfOnline.Data;
-using BrfOnline.Models;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
 using BrfOnline.Validation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

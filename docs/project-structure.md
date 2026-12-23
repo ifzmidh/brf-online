@@ -9,7 +9,7 @@ brf-online/
 ├── .config/
 │   └── dotnet-tools.json          # Local .NET tools (shellui.cli, dotnet-ef)
 ├── docs/
-│   ├── models.md                  # Dokumentasi lengkap model & skema database
+│   ├── models.md                  # Dokumentasi lengkap entitas, DTO, & skema database
 │   └── project-structure.md       # Dokumentasi struktur project (halaman ini)
 ├── src/
 │   └── BrfOnline/                 # Aplikasi utama ASP.NET Core (.NET 10)
@@ -31,50 +31,62 @@ src/BrfOnline/
 │   └── Permissions.cs
 ├── Build/
 │   └── ShellUI.targets            # MSBuild target untuk compile Tailwind CSS otomatis
-├── Components/
-│   └── UI/                        # Komponen UI reusable (ShellUI + ThemeToggle)
+├── Components/                    # Blazor Web App Components (konvensi standar .NET)
+│   ├── Layout/                    # Layout & error/redirect views (MainLayout, AuthLayout, AppSidebar)
+│   ├── Pages/                     # Halaman routable Blazor per fitur
+│   │   ├── Auth/                  # Halaman Login, Forgot Password, & OTP
+│   │   ├── Brf/                   # List, Detail, Form Wizard (7 langkah), & Partials/
+│   │   ├── Criteria/              # Manajemen kriteria penilaian (Admin)
+│   │   ├── Dashboard/             # Dashboard berbasis peran
+│   │   ├── MasterData/            # Manajemen Users, Roles, Departements, & Partials/
+│   │   └── Ranking/               # Ranking prioritas & ekspor
+│   ├── UI/                        # Komponen UI reusable (ShellUI + ThemeToggle)
+│   ├── App.razor                  # Root HTML shell & render mode
+│   └── Routes.razor               # Blazor Router & AuthorizeRouteView
 ├── Controllers/                   # MVC REST API Controllers (/api/*)
 │   ├── ApiControllerBase.cs
 │   ├── BrfController.cs
 │   ├── CriteriaController.cs
 │   ├── LookupsController.cs
+│   ├── MasterDataController.cs
 │   ├── RankingController.cs
 │   └── ScoringController.cs
 ├── Data/                          # Infrastruktur database (EF Core)
 │   └── AppDbContext.cs            # DbContext, DbSet, & konfigurasi mapping SQL Server
+├── Dtos/                          # Request/Response DTOs, Query models, Scoring & Lookup DTOs
+│   ├── ApiModels.cs
+│   ├── LookupModels.cs
+│   ├── MasterDataModels.cs
+│   └── ScoringModels.cs
+├── Entities/                      # Entitas domain & tabel EF Core (SQL Server)
+│   ├── BrfModels.cs
+│   ├── DepartementsModels.cs
+│   ├── RolesModels.cs
+│   └── UsersModels.cs
 ├── Migrations/                    # EF Core Migrations (di-generate oleh dotnet ef)
 │   ├── 20261221083138_InitialCreate.cs
 │   ├── 20261221083138_InitialCreate.Designer.cs
+│   ├── 20261222042556_AddMasterDataCodeIndexes.cs
+│   ├── 20261222042556_AddMasterDataCodeIndexes.Designer.cs
 │   └── AppDbContextModelSnapshot.cs
-├── Models/                        # Domain models, entities, & API DTOs
-│   ├── ApiModels.cs
-│   ├── BrfModels.cs
-│   ├── DepartementsModels.cs
-│   ├── LookupModels.cs
-│   ├── RolesModels.cs
-│   ├── ScoringModels.cs
-│   └── UsersModels.cs
 ├── Properties/
 │   └── launchSettings.json        # Konfigurasi port & profile run lokal
 ├── Routing/
 │   └── AppRoutes.cs               # Konstanta route terpusat (UI & API)
 ├── Services/
-│   ├── Api/                       # Store, API client abstraction, & PDF builder
+│   ├── Brf/                       # Store in-memory, API client abstraction, & PDF builder
+│   ├── Login/                     # AuthService (validasi kredensial & OTP via EF Core)
+│   ├── MasterData/                # IMasterDataService & MasterDataService (EF Core)
 │   └── Scoring/                   # Kalkulator skor berbobot (ScoreCalculator)
-├── Validation/                    # FluentValidation untuk Draft & Final BRF
+├── Validation/                    # FluentValidation untuk BRF & Master Data
 │   ├── BrfDraftValidator.cs
 │   ├── BrfFinalValidator.cs
+│   ├── MasterDataValidators.cs
 │   └── ValidationHelpers.cs
-├── Views/                         # Blazor Interactive Server Views & Layouts
-│   ├── Auth/                      # Halaman Login, Forgot Password, & OTP
-│   ├── Brf/                       # List, Detail, Form Wizard (7 langkah)
-│   ├── Criteria/                  # Manajemen kriteria penilaian (Admin)
-│   ├── Dashboard/                 # Dashboard berbasis peran
-│   ├── Ranking/                   # Ranking prioritas & ekspor
-│   └── Shared/                    # App.razor, MainLayout.razor, AuthLayout.razor
-├── wwwroot/                       # Static assets (CSS, JS, images, favicon)
+├── wwwroot/                       # Static assets (CSS, JS, images, config, favicon)
 │   ├── input.css                  # Tailwind CSS v4 entry & theme tokens (light/dark)
 │   └── app.css                    # Hasil build Tailwind (di-ignore di Git)
+├── _Imports.razor                 # Global Razor @using directives
 ├── BrfOnline.csproj               # Project file (.NET 10 + NuGet packages)
 ├── Program.cs                     # Entry point, DI container, & middleware pipeline
 ├── package.json                   # Dependency npm (@tailwindcss/cli)
@@ -86,4 +98,4 @@ src/BrfOnline/
 
 ## `tests/BrfOnline.Tests/`
 
-Berisi unit test dan component test menggunakan **xUnit** dan **bUnit** untuk memvalidasi logika bisnis, validasi form BRF, perhitungan skor, serta perilaku komponen UI.
+Berisi unit test dan component test menggunakan **xUnit** dan **bUnit** untuk memvalidasi logika bisnis, validasi form BRF & master data, service EF Core, perhitungan skor, controller API, serta perilaku komponen UI.
