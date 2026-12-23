@@ -14,6 +14,7 @@ public partial class Index
     private List<BrfDashboardSummaryItem> _topBrfs = [];
     private List<DashboardStat> _stats = [];
     private List<string> _updates = [];
+    private List<AnnouncementDto> _announcements = [];
 
     private string Greeting => AuthProvider.CurrentUser.Role switch
     {
@@ -70,7 +71,12 @@ public partial class Index
         _loading = true;
         _error = null;
 
-        var result = await ApiClient.GetDashboardSummaryAsync();
+        var summaryTask = ApiClient.GetDashboardSummaryAsync();
+        var announcementsTask = LoadAnnouncementsSafeAsync();
+
+        await Task.WhenAll(summaryTask, announcementsTask);
+        var result = summaryTask.Result;
+        _announcements = announcementsTask.Result;
 
         if (!result.IsSuccess || result.Data is null)
         {
@@ -81,6 +87,19 @@ public partial class Index
 
         BuildDashboardData(result.Data);
         _loading = false;
+    }
+
+    private async Task<List<AnnouncementDto>> LoadAnnouncementsSafeAsync()
+    {
+        try
+        {
+            var res = await AnnouncementsService.GetActiveAnnouncementsAsync(3);
+            return res.IsSuccess && res.Data is not null ? res.Data : [];
+        }
+        catch
+        {
+            return [];
+        }
     }
 
     private void BuildDashboardData(BrfDashboardSummary summary)
@@ -151,6 +170,7 @@ public partial class Index
 
     private void NavigateToCreateBrf() => Nav.NavigateTo(AppRoutes.BrfCreate);
     private void NavigateToBrfList() => Nav.NavigateTo(AppRoutes.BrfList);
+    private void NavigateToAnnouncements() => Nav.NavigateTo(AppRoutes.Announcements);
 
     public void Dispose()
     {

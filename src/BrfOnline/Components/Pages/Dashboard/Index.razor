@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @implements IDisposable
 @inject IBrfApiClient ApiClient
+@inject IAnnouncementsService AnnouncementsService
 @inject NavigationManager Nav
 @inject MockAuthenticationStateProvider AuthProvider
 
@@ -115,5 +116,54 @@
                 </CardContent>
             </Card>
         </div>
+
+        <Card>
+            <CardHeader Class="flex flex-row items-start justify-between gap-3">
+                <div>
+                    <CardTitle Class="flex items-center gap-2 text-lg">
+                        <Blazicon Svg="Lucide.Megaphone" class="h-4 w-4 text-primary" />
+                        <span>Papan Pengumuman</span>
+                    </CardTitle>
+                    <CardDescription>Informasi resmi dan jadwal terbaru dari tim Business Solution &amp; Admin.</CardDescription>
+                </div>
+                <Button Variant="ButtonVariant.Link" Size="ButtonSize.Sm" Class="shrink-0 gap-1 px-0" OnClick="NavigateToAnnouncements">
+                    <span>Semua Pengumuman</span>
+                    <Blazicon Svg="Lucide.ChevronRight" class="h-3.5 w-3.5" />
+                </Button>
+            </CardHeader>
+            <CardContent>
+                @if (_announcements.Count == 0)
+                {
+                    <p class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Belum ada pengumuman aktif saat ini.</p>
+                }
+                else
+                {
+                    <div class="space-y-3">
+                        @foreach (var ann in _announcements)
+                        {
+                            <div @key="ann.Id" class="@(ann.IsPinned ? "rounded-lg border border-primary/40 bg-primary/[0.02] p-4" : "rounded-lg border p-4")">
+                                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <Badge Variant="BadgeVariant.Secondary">@ann.Category</Badge>
+                                        @if (ann.IsPinned)
+                                        {
+                                            <Badge Variant="BadgeVariant.Outline" Class="gap-1 border-primary/40 text-primary">
+                                                <Blazicon Svg="Lucide.Pin" class="h-3 w-3" />
+                                                <span>Disematkan</span>
+                                            </Badge>
+                                        }
+                                        <span class="font-medium text-foreground">@ann.Title</span>
+                                    </div>
+                                    <span class="text-xs text-muted-foreground">
+                                        @((ann.PublishedAt ?? ann.CreatedAt).ToLocalTime().ToString("dd MMM yyyy"))
+                                    </span>
+                                </div>
+                                <MarkdownViewer Content="@ann.ContentMarkdown" />
+                            </div>
+                        }
+                    </div>
+                }
+            </CardContent>
+        </Card>
     }
 </div>

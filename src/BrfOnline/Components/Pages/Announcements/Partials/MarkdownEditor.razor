@@ -1,0 +1,86 @@
+@namespace BrfOnline.Components.Pages.Announcements.Partials
+
+<Tabs DefaultValue="write" Class="w-full">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <TabsList>
+            <TabsTrigger Value="write">Tulis (Markdown)</TabsTrigger>
+            <TabsTrigger Value="preview">Pratinjau</TabsTrigger>
+        </TabsList>
+
+        <div class="flex flex-wrap items-center gap-1" aria-label="Toolbar format Markdown">
+            <Button Type="button" Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="h-7 px-2 text-xs font-bold"
+                    Title="Tebal (**teks**)" OnClick="@(() => AppendInline("**teks tebal**"))">
+                B
+            </Button>
+            <Button Type="button" Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="h-7 px-2 text-xs"
+                    Title="Miring (*teks*)" OnClick="@(() => AppendInline("*teks miring*"))">
+                <Blazicon Svg="Lucide.Italic" class="h-3.5 w-3.5" />
+            </Button>
+            <Button Type="button" Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="h-7 px-2 text-xs"
+                    Title="Heading (### Judul)" OnClick="@(() => AppendLine("### Subjudul"))">
+                <Blazicon Svg="Lucide.Heading2" class="h-3.5 w-3.5" />
+            </Button>
+            <Button Type="button" Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="h-7 px-2 text-xs"
+                    Title="Bullet List (- item)" OnClick="@(() => AppendLine("- Poin penting"))">
+                <Blazicon Svg="Lucide.List" class="h-3.5 w-3.5" />
+            </Button>
+            <Button Type="button" Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="h-7 px-2 text-xs"
+                    Title="Numbered List (1. item)" OnClick="@(() => AppendLine("1. Langkah pertama"))">
+                <Blazicon Svg="Lucide.ListOrdered" class="h-3.5 w-3.5" />
+            </Button>
+            <Button Type="button" Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="h-7 px-2 text-xs"
+                    Title="Kutipan (> catatan)" OnClick="@(() => AppendLine("> Catatan penting"))">
+                <Blazicon Svg="Lucide.Quote" class="h-3.5 w-3.5" />
+            </Button>
+            <Button Type="button" Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="h-7 px-2 text-xs"
+                    Title="Tautan ([judul](https://...))" OnClick="@(() => AppendInline("[tautan](https://contoh.com)"))">
+                <Blazicon Svg="Lucide.Link" class="h-3.5 w-3.5" />
+            </Button>
+        </div>
+    </div>
+
+    <TabsContent Value="write">
+        <Textarea Value="@Value"
+                  ValueChanged="OnValueChanged"
+                  rows="8"
+                  Class="min-h-44 font-mono text-sm"
+                  Placeholder="Tulis isi pengumuman menggunakan Markdown (contoh: **tebal**, - bullet, 1. numbering)..." />
+        <p class="mt-1.5 text-[11px] text-muted-foreground">
+            Mendukung Markdown: <code>**tebal**</code>, <code>*miring*</code>, <code>- bullet</code>, <code>1. numbering</code>, <code>### judul</code>, dan tautan. HTML mentah dinonaktifkan otomatis untuk keamanan.
+        </p>
+    </TabsContent>
+
+    <TabsContent Value="preview">
+        <div class="min-h-44 rounded-md border bg-muted/20 p-4">
+            <MarkdownViewer Content="@Value" />
+        </div>
+    </TabsContent>
+</Tabs>
+
+@code {
+    [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private Task OnValueChanged(string next)
+    {
+        Value = next;
+        return ValueChanged.InvokeAsync(next);
+    }
+
+    private Task AppendInline(string snippet)
+    {
+        var next = string.IsNullOrEmpty(Value)
+            ? snippet
+            : char.IsWhiteSpace(Value[^1]) ? Value + snippet : $"{Value} {snippet}";
+        return OnValueChanged(next);
+    }
+
+    private Task AppendLine(string line)
+    {
+        var trimmedEnd = Value.TrimEnd('\r', '\n');
+        var next = string.IsNullOrWhiteSpace(trimmedEnd)
+            ? line
+            : $"{trimmedEnd}\n{line}";
+        return OnValueChanged(next);
+    }
+}

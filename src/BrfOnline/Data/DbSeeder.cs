@@ -87,6 +87,7 @@ public static class DbSeeder
         await SeedBrfsAsync(db, ct);
         await SeedQuestionRatePrioritiesAsync(db, now, ct);
         await SeedRatePrioritiesAsync(db, now, ct);
+        await SeedAnnouncementsAsync(db, now, ct);
 
         logger?.LogInformation("Seeding database BRF Online selesai. Users baru ditambahkan: {UsersAdded}.", usersAdded);
     }
@@ -367,6 +368,81 @@ public static class DbSeeder
                 CreatedAt = now,
                 UpdatedAt = now
             });
+            added = true;
+        }
+
+        if (added)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    private static async Task SeedAnnouncementsAsync(
+        AppDbContext db,
+        DateTime now,
+        CancellationToken ct)
+    {
+        var existingIds = await db.Announcements
+            .AsNoTracking()
+            .Select(a => a.Id)
+            .ToListAsync(ct);
+        var idSet = new HashSet<Guid>(existingIds);
+
+        Announcement[] samples =
+        [
+            new()
+            {
+                Id = Guid.Parse("44444444-4444-4444-4444-444444444401"),
+                Title = "Jadwal Batas Pengajuan BRF Kuartal Berjalan",
+                Category = "Penting",
+                IsPinned = true,
+                IsPublished = true,
+                PublishedAt = now.AddDays(-2),
+                CreatedBy = "Business Solution",
+                CreatedAt = now.AddDays(-2),
+                UpdatedAt = now.AddDays(-2),
+                ContentMarkdown = """
+                    **Perhatian seluruh Pemohon:** pastikan dokumen BRF telah dilengkapi sebelum status diubah menjadi **Final**.
+
+                    Hal yang wajib diperiksa sebelum finalisasi:
+                    - Latar belakang kebutuhan bisnis dan dampak jika tidak terpenuhi.
+                    - Dokumen pendukung (**SOP / TKO** dan sumber data).
+                    - Target kuartal dan ketersediaan anggaran.
+
+                    Urutan proses setelah finalisasi:
+                    1. Review oleh tim **Business Solution** (`Final` → `Reviewed`).
+                    2. Penilaian prioritas berbobot (`Reviewed` → `Scored`).
+                    3. Pemeringkatan pada menu **Ranking BRF**.
+                    """
+            },
+            new()
+            {
+                Id = Guid.Parse("44444444-4444-4444-4444-444444444402"),
+                Title = "Panduan Penulisan Usulan BRF yang Efektif",
+                Category = "Info",
+                IsPinned = false,
+                IsPublished = true,
+                PublishedAt = now.AddDays(-1),
+                CreatedBy = "Admin",
+                CreatedAt = now.AddDays(-1),
+                UpdatedAt = now.AddDays(-1),
+                ContentMarkdown = """
+                    Gunakan data kuantitatif agar skor penilaian lebih akurat:
+                    - Sertakan estimasi penghematan waktu atau biaya operasional.
+                    - Jelaskan keterkaitan dengan **RK/WP&B** apabila tersedia.
+                    """
+            }
+        ];
+
+        var added = false;
+        foreach (var item in samples)
+        {
+            if (idSet.Contains(item.Id))
+            {
+                continue;
+            }
+
+            db.Announcements.Add(item);
             added = true;
         }
 

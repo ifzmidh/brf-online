@@ -24,6 +24,14 @@
                         </SidebarMenuButton>
                     </SidebarMenuItem>
 
+                    <SidebarMenuItem>
+                        <SidebarMenuButton Href="@AppRoutes.Announcements" IsActive="@IsPrefixRoute("announcements")"
+                                           Tooltip="Papan Pengumuman" Class="h-9 px-3">
+                            <Blazicon Svg="Lucide.Megaphone" class="size-4 shrink-0" />
+                            <span>Pengumuman</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+
                     <AuthorizeView Policy="BrfReadAny">
                         <SidebarMenuItem>
                             <SidebarMenuButton Href="@AppRoutes.BrfList" IsActive="@IsPrefixRoute("brf")"

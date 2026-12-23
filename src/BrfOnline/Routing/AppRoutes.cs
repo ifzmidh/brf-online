@@ -17,6 +17,7 @@ public static class AppRoutes
     public const string BrfEdit = "/brf/{Id:guid}/edit";
     public const string Ranking = "/ranking";
     public const string AdminCriteria = "/admin/criteria";
+    public const string Announcements = "/announcements";
     public const string MasterData = "/masterdata";
     public const string MasterDataUsers = "/masterdata/users";
     public const string MasterDataDepartments = "/masterdata/departments";
@@ -61,4 +62,5 @@ public static class AppRoutes
     public const string ApiLookups = "api/lookups";
     public const string ApiMasterData = "api/masterdata";
     public const string ApiRatePriorities = "api/rate-priorities";
+    public const string ApiAnnouncements = "api/announcements";
 }

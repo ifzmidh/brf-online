@@ -4,6 +4,7 @@ using BrfOnline.Components;
 using BrfOnline.Data;
 using BrfOnline.Entities;
 using BrfOnline.Services;
+using BrfOnline.Services.Announcements;
 using BrfOnline.Services.Brf;
 using BrfOnline.Services.Login;
 using BrfOnline.Services.MasterData;
@@ -104,6 +105,7 @@ builder.Services.AddScoped<IRolesService, RolesService>();
 builder.Services.AddScoped<IDepartmentsService, DepartmentsService>();
 builder.Services.AddScoped<IUsersService, UsersService>();
 builder.Services.AddScoped<IRatePrioritiesService, RatePrioritiesService>();
+builder.Services.AddScoped<IAnnouncementsService, AnnouncementsService>();
 builder.Services.AddScoped<SonnerService>();
 builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
 
