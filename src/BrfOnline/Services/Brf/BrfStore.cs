@@ -1,11 +1,13 @@
 using System.Text.Json;
 using BrfOnline.Auth;
-using BrfOnline.Models;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
 using BrfOnline.Services.Scoring;
 using BrfOnline.Validation;
 using Microsoft.Extensions.Logging;
+using BrfModel = BrfOnline.Entities.Brf;
 
-namespace BrfOnline.Services.Api;
+namespace BrfOnline.Services.Brf;
 
 /// <summary>
 /// Thread-safe Singleton repository/domain store di sisi server .NET.
@@ -21,7 +23,7 @@ public sealed partial class BrfStore
     private readonly SemaphoreSlim _lookupLock = new(1, 1);
     private readonly string? _webRootPath;
     private readonly ILogger<BrfStore>? _logger;
-    private readonly List<Brf> _brfs;
+    private readonly List<BrfModel> _brfs;
     private readonly List<ScoreCriterion> _criteria;
     private readonly Dictionary<Guid, BrfScore> _scores = new();
     private volatile LookupData? _cachedLookups;
@@ -39,7 +41,7 @@ public sealed partial class BrfStore
     private static bool HasPermission(MockUser user, string permission)
         => user.Permissions.Contains(permission);
 
-    private static bool CanReadBrf(Brf brf, MockUser actor)
+    private static bool CanReadBrf(BrfModel brf, MockUser actor)
         => HasPermission(actor, Permissions.BrfReadAll) ||
            (HasPermission(actor, Permissions.BrfReadOwn) &&
             string.Equals(brf.FilledBy, actor.Name, StringComparison.OrdinalIgnoreCase));
@@ -108,7 +110,7 @@ public sealed partial class BrfStore
             var canReadAll = HasPermission(actor, Permissions.BrfReadAll);
             var canReviewOrScore = HasPermission(actor, Permissions.ConclusionWrite) || HasPermission(actor, Permissions.ScoreWrite);
 
-            IEnumerable<Brf> visible = canReadAll
+            IEnumerable<BrfModel> visible = canReadAll
                 ? _brfs
                 : _brfs.Where(b => string.Equals(b.FilledBy, actor.Name, StringComparison.OrdinalIgnoreCase));
 
@@ -119,8 +121,8 @@ public sealed partial class BrfStore
             var scored = 0;
             decimal scoreSum = 0;
             var scoreCount = 0;
-            Brf? latest = null;
-            var candidates = new List<Brf>();
+            BrfModel? latest = null;
+            var candidates = new List<BrfModel>();
 
             foreach (var item in visible)
             {
@@ -186,16 +188,16 @@ public sealed partial class BrfStore
         }
     }
 
-    public ApiResult<PagedResult<Brf>> GetBrfs(BrfListQuery query, MockUser actor)
+    public ApiResult<PagedResult<BrfModel>> GetBrfs(BrfListQuery query, MockUser actor)
     {
         if (!HasPermission(actor, Permissions.BrfReadAll) && !HasPermission(actor, Permissions.BrfReadOwn))
         {
-            return ApiResult<PagedResult<Brf>>.Failure(403, "Anda tidak memiliki izin untuk melihat daftar BRF.");
+            return ApiResult<PagedResult<BrfModel>>.Failure(403, "Anda tidak memiliki izin untuk melihat daftar BRF.");
         }
 
         lock (_sync)
         {
-            IEnumerable<Brf> items = _brfs;
+            IEnumerable<BrfModel> items = _brfs;
 
             if (!HasPermission(actor, Permissions.BrfReadAll))
             {
@@ -253,13 +255,13 @@ public sealed partial class BrfStore
             var pageSize = Math.Clamp(query.PageSize, 1, 100);
             var startIndex = (page - 1) * pageSize;
             var count = Math.Clamp(total - startIndex, 0, pageSize);
-            var paged = new List<Brf>(count);
+            var paged = new List<BrfModel>(count);
             for (var i = 0; i < count; i++)
             {
                 paged.Add(MockBrfClone.Clone(materialized[startIndex + i]));
             }
 
-            return ApiResult<PagedResult<Brf>>.Success(new PagedResult<Brf>
+            return ApiResult<PagedResult<BrfModel>>.Success(new PagedResult<BrfModel>
             {
                 Items = paged,
                 TotalCount = total,
@@ -269,36 +271,36 @@ public sealed partial class BrfStore
         }
     }
 
-    public ApiResult<Brf> GetBrf(Guid id, MockUser actor)
+    public ApiResult<BrfModel> GetBrf(Guid id, MockUser actor)
     {
         lock (_sync)
         {
             var brf = _brfs.FirstOrDefault(b => b.Id == id);
             if (brf is null)
             {
-                return ApiResult<Brf>.Failure(404, "Dokumen BRF tidak ditemukan.");
+                return ApiResult<BrfModel>.Failure(404, "Dokumen BRF tidak ditemukan.");
             }
 
             if (!CanReadBrf(brf, actor))
             {
-                return ApiResult<Brf>.Failure(403, "Anda tidak memiliki akses ke dokumen BRF ini.");
+                return ApiResult<BrfModel>.Failure(403, "Anda tidak memiliki akses ke dokumen BRF ini.");
             }
 
-            return ApiResult<Brf>.Success(MockBrfClone.Clone(brf));
+            return ApiResult<BrfModel>.Success(MockBrfClone.Clone(brf));
         }
     }
 
-    public ApiResult<Brf> CreateBrf(Brf brf, MockUser actor)
+    public ApiResult<BrfModel> CreateBrf(BrfModel brf, MockUser actor)
     {
         if (!HasPermission(actor, Permissions.BrfCreate))
         {
-            return ApiResult<Brf>.Failure(403, "Anda tidak memiliki izin membuat BRF.");
+            return ApiResult<BrfModel>.Failure(403, "Anda tidak memiliki izin membuat BRF.");
         }
 
         var draftResult = DraftValidator.Validate(brf);
         if (!draftResult.IsValid)
         {
-            return ApiResult<Brf>.Failure(422, "Validasi draft gagal.", ValidationHelpers.ToErrorDictionary(draftResult));
+            return ApiResult<BrfModel>.Failure(422, "Validasi draft gagal.", ValidationHelpers.ToErrorDictionary(draftResult));
         }
 
         lock (_sync)
@@ -317,11 +319,11 @@ public sealed partial class BrfStore
             });
 
             _brfs.Insert(0, created);
-            return ApiResult<Brf>.Success(MockBrfClone.Clone(created), 201);
+            return ApiResult<BrfModel>.Success(MockBrfClone.Clone(created), 201);
         }
     }
 
-    public ApiResult<Brf> UpdateBrf(Guid id, Brf brf, MockUser actor)
+    public ApiResult<BrfModel> UpdateBrf(Guid id, BrfModel brf, MockUser actor)
     {
         var draftResult = DraftValidator.Validate(brf);
 
@@ -330,23 +332,23 @@ public sealed partial class BrfStore
             var existing = _brfs.FirstOrDefault(b => b.Id == id);
             if (existing is null)
             {
-                return ApiResult<Brf>.Failure(404, "Dokumen BRF tidak ditemukan.");
+                return ApiResult<BrfModel>.Failure(404, "Dokumen BRF tidak ditemukan.");
             }
 
             if (!HasPermission(actor, Permissions.BrfEditOwn) ||
                 !string.Equals(existing.FilledBy, actor.Name, StringComparison.OrdinalIgnoreCase))
             {
-                return ApiResult<Brf>.Failure(403, "Anda tidak memiliki izin mengubah dokumen BRF ini.");
+                return ApiResult<BrfModel>.Failure(403, "Anda tidak memiliki izin mengubah dokumen BRF ini.");
             }
 
             if (existing.Status != BrfStatus.Draft)
             {
-                return ApiResult<Brf>.Failure(409, "Dokumen yang sudah difinalisasi tidak dapat diubah.");
+                return ApiResult<BrfModel>.Failure(409, "Dokumen yang sudah difinalisasi tidak dapat diubah.");
             }
 
             if (!draftResult.IsValid)
             {
-                return ApiResult<Brf>.Failure(422, "Validasi draft gagal.", ValidationHelpers.ToErrorDictionary(draftResult));
+                return ApiResult<BrfModel>.Failure(422, "Validasi draft gagal.", ValidationHelpers.ToErrorDictionary(draftResult));
             }
 
             var updated = MockBrfClone.Clone(brf);
@@ -365,7 +367,7 @@ public sealed partial class BrfStore
             var idx = _brfs.IndexOf(existing);
             _brfs[idx] = updated;
 
-            return ApiResult<Brf>.Success(MockBrfClone.Clone(updated));
+            return ApiResult<BrfModel>.Success(MockBrfClone.Clone(updated));
         }
     }
 
@@ -395,31 +397,31 @@ public sealed partial class BrfStore
         }
     }
 
-    public ApiResult<Brf> FinalizeBrf(Guid id, MockUser actor)
+    public ApiResult<BrfModel> FinalizeBrf(Guid id, MockUser actor)
     {
         lock (_sync)
         {
             var existing = _brfs.FirstOrDefault(b => b.Id == id);
             if (existing is null)
             {
-                return ApiResult<Brf>.Failure(404, "Dokumen BRF tidak ditemukan.");
+                return ApiResult<BrfModel>.Failure(404, "Dokumen BRF tidak ditemukan.");
             }
 
             if (!HasPermission(actor, Permissions.BrfFinalize) ||
                 !string.Equals(existing.FilledBy, actor.Name, StringComparison.OrdinalIgnoreCase))
             {
-                return ApiResult<Brf>.Failure(403, "Anda tidak memiliki izin memfinalisasi dokumen BRF ini.");
+                return ApiResult<BrfModel>.Failure(403, "Anda tidak memiliki izin memfinalisasi dokumen BRF ini.");
             }
 
             if (existing.Status != BrfStatus.Draft)
             {
-                return ApiResult<Brf>.Failure(409, "Dokumen sudah pernah difinalisasi.");
+                return ApiResult<BrfModel>.Failure(409, "Dokumen sudah pernah difinalisasi.");
             }
 
             var finalResult = FinalValidator.Validate(existing);
             if (!finalResult.IsValid)
             {
-                return ApiResult<Brf>.Failure(
+                return ApiResult<BrfModel>.Failure(
                     422,
                     "Dokumen belum lengkap. Periksa kembali isian yang ditandai merah.",
                     ValidationHelpers.ToErrorDictionary(finalResult));
@@ -436,15 +438,15 @@ public sealed partial class BrfStore
                 Action = $"Difinalisasi ({existing.DocumentNumber})"
             });
 
-            return ApiResult<Brf>.Success(MockBrfClone.Clone(existing));
+            return ApiResult<BrfModel>.Success(MockBrfClone.Clone(existing));
         }
     }
 
-    public ApiResult<Brf> SaveConclusion(Guid id, Conclusion conclusion, MockUser actor)
+    public ApiResult<BrfModel> SaveConclusion(Guid id, Conclusion conclusion, MockUser actor)
     {
         if (!HasPermission(actor, Permissions.ConclusionWrite))
         {
-            return ApiResult<Brf>.Failure(403, "Anda tidak memiliki izin menulis kesimpulan.");
+            return ApiResult<BrfModel>.Failure(403, "Anda tidak memiliki izin menulis kesimpulan.");
         }
 
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
@@ -458,7 +460,7 @@ public sealed partial class BrfStore
         }
         if (errors.Count > 0)
         {
-            return ApiResult<Brf>.Failure(422, "Validasi kesimpulan gagal.", errors);
+            return ApiResult<BrfModel>.Failure(422, "Validasi kesimpulan gagal.", errors);
         }
 
         lock (_sync)
@@ -466,12 +468,12 @@ public sealed partial class BrfStore
             var existing = _brfs.FirstOrDefault(b => b.Id == id);
             if (existing is null)
             {
-                return ApiResult<Brf>.Failure(404, "Dokumen BRF tidak ditemukan.");
+                return ApiResult<BrfModel>.Failure(404, "Dokumen BRF tidak ditemukan.");
             }
 
             if (existing.Status == BrfStatus.Draft)
             {
-                return ApiResult<Brf>.Failure(409, "Dokumen masih Draft, belum dapat diulas.");
+                return ApiResult<BrfModel>.Failure(409, "Dokumen masih Draft, belum dapat diulas.");
             }
 
             existing.Conclusion = new Conclusion
@@ -492,7 +494,7 @@ public sealed partial class BrfStore
                 Action = "Kesimpulan & Rekomendasi disimpan"
             });
 
-            return ApiResult<Brf>.Success(MockBrfClone.Clone(existing));
+            return ApiResult<BrfModel>.Success(MockBrfClone.Clone(existing));
         }
     }
 
@@ -717,7 +719,7 @@ public sealed partial class BrfStore
             return ApiResult<PdfFileResult>.Failure(403, "Anda tidak memiliki izin mengekspor PDF.");
         }
 
-        Brf? brfSnapshot;
+        BrfModel? brfSnapshot;
         BrfScore? scoreSnapshot;
         lock (_sync)
         {

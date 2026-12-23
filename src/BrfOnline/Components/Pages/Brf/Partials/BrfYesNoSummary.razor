@@ -1,0 +1,61 @@
+@using BrfOnline.Entities
+
+<div class="space-y-2">
+    <h4 class="text-xs font-medium text-muted-foreground">@Title</h4>
+    @if (Items.Count == 0)
+    {
+        <p class="text-xs text-muted-foreground">Belum ada isian.</p>
+    }
+    else
+    {
+        <div class="grid gap-2 sm:grid-cols-2">
+            @foreach (var item in Items)
+            {
+                var label = _labelByKey.TryGetValue(item.Key, out var found) ? found : item.Key;
+                <div @key="item.Key" class="rounded-md border bg-muted/20 p-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="font-medium">@label</span>
+                        @if (item.Answer == true)
+                        {
+                            <Badge Variant="BadgeVariant.Default" Class="px-2 py-0.5 text-[11px]">Ya</Badge>
+                        }
+                        else if (item.Answer == false)
+                        {
+                            <Badge Variant="BadgeVariant.Destructive" Class="px-2 py-0.5 text-[11px]">Tidak</Badge>
+                        }
+                        else
+                        {
+                            <Badge Variant="BadgeVariant.Outline" Class="px-2 py-0.5 text-[11px]">-</Badge>
+                        }
+                    </div>
+                    <p class="mt-1 text-xs text-muted-foreground">Catatan: @Display(item.Remark)</p>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public List<YesNoItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public List<QuestionConfig> Configs { get; set; } = [];
+
+    private readonly Dictionary<string, string> _labelByKey = new(StringComparer.Ordinal);
+    private List<QuestionConfig>? _lastConfigs;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_lastConfigs, Configs))
+        {
+            _lastConfigs = Configs;
+            _labelByKey.Clear();
+            foreach (var cfg in Configs)
+            {
+                _labelByKey[cfg.Key] = cfg.Label;
+            }
+        }
+    }
+
+    private static string Display(string? value)
+        => string.IsNullOrWhiteSpace(value) ? "-" : value;
+}

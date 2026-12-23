@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text;
-using BrfOnline.Models;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
+using BrfModel = BrfOnline.Entities.Brf;
 
-namespace BrfOnline.Services.Api;
+namespace BrfOnline.Services.Brf;
 
 internal static class MockPdfBuilder
 {
@@ -15,7 +17,7 @@ internal static class MockPdfBuilder
 
     private sealed record PdfLine(string Text, bool Bold, int Size, int SpacingAfter);
 
-    public static byte[] Build(Brf brf, LookupData? lookups = null, BrfScore? score = null)
+    public static byte[] Build(BrfModel brf, LookupData? lookups = null, BrfScore? score = null)
     {
         var lines = new List<PdfLine>();
 

@@ -2,7 +2,7 @@
   "Schema": "https://shellui.dev/schema.json",
   "Style": "default",
   "ComponentsPath": "Components/UI",
-  "LayoutPath": "Views/Shared",
+  "LayoutPath": "Components/Layout",
   "Tailwind": {
     "Enabled": true,
     "Version": "4.3.2",

@@ -1,8 +1,9 @@
 using System.Text.Encodings.Web;
 using BrfOnline.Auth;
 using BrfOnline.Controllers;
-using BrfOnline.Models;
-using BrfOnline.Services.Api;
+using BrfOnline.Dtos;
+using BrfOnline.Entities;
+using BrfOnline.Services.Brf;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

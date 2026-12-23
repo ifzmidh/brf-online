@@ -1,0 +1,14 @@
+@namespace BrfOnline.Components.Layout
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        var relative = Nav.ToBaseRelativePath(Nav.Uri);
+        var target = string.IsNullOrWhiteSpace(relative)
+            ? AppRoutes.Login
+            : AppRoutes.LoginUrl("/" + relative.TrimStart('/'));
+
+        Nav.NavigateTo(target, replace: true);
+    }
+}

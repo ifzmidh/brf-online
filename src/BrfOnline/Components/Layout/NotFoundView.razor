@@ -1,0 +1,18 @@
+@namespace BrfOnline.Components.Layout
+@attribute [Route(AppRoutes.NotFound)]
+@attribute [AllowAnonymous]
+@inject NavigationManager Nav
+
+<PageTitle>Halaman Tidak Ditemukan - BRF Online</PageTitle>
+
+<EmptyState Title="404 - Halaman Tidak Ditemukan"
+            Description="Halaman yang Anda cari tidak tersedia atau telah dipindahkan."
+            Class="rounded-xl border border-dashed bg-card/50">
+    <Action>
+        <Button OnClick="GoHome">Kembali ke Beranda</Button>
+    </Action>
+</EmptyState>
+
+@code {
+    private void GoHome() => Nav.NavigateTo(AppRoutes.Home);
+}

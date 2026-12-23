@@ -1,0 +1,220 @@
+@namespace BrfOnline.Components.Pages.Auth
+@layout AuthLayout
+@attribute [Route(AppRoutes.VerifyOtp)]
+@attribute [AllowAnonymous]
+@implements IDisposable
+@inject MockAuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+@inject SonnerService Sonner
+
+<PageTitle>Verifikasi OTP - BRF Online</PageTitle>
+
+<Card class="shadow-md">
+    @if (!_otpVerified)
+    {
+        <CardHeader Class="space-y-1">
+            <CardTitle Class="text-xl">Verifikasi Kode OTP</CardTitle>
+            <CardDescription>
+                Masukkan 6 digit kode OTP yang dikirim ke <span class="font-medium text-foreground">@DisplayEmail</span>.
+            </CardDescription>
+        </CardHeader>
+
+        <CardContent Class="space-y-5">
+            @if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <Alert Variant="AlertVariant.Destructive" Title="Verifikasi Gagal">
+                    @_error
+                </Alert>
+            }
+
+            <Alert Variant="AlertVariant.Info" Title="Mode Simulasi OTP">
+                Masukkan kode demo <strong class="font-mono">123456</strong> untuk melanjutkan.
+            </Alert>
+
+            <div class="flex justify-center py-1">
+                <InputOTP @bind-Value="_otp"
+                          Length="6"
+                          GroupBy="3"
+                          Disabled="_verifying"
+                          OnComplete="VerifyOtpAsync" />
+            </div>
+
+            <Button Class="w-full"
+                    IsLoading="_verifying"
+                    Disabled="@(_otp.Length < 6)"
+                    OnClick="() => VerifyOtpAsync(_otp)">
+                Verifikasi Kode
+            </Button>
+
+            <div class="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Tidak menerima kode?</span>
+                @if (_cooldownSeconds > 0)
+                {
+                    <span>Kirim ulang dalam <strong class="font-mono text-foreground">@(_cooldownSeconds)s</strong></span>
+                }
+                else
+                {
+                    <Button Variant="ButtonVariant.Link" Size="ButtonSize.Sm" Class="h-auto p-0 text-xs" OnClick="ResendOtpAsync">
+                        Kirim Ulang OTP
+                    </Button>
+                }
+            </div>
+        </CardContent>
+    }
+    else
+    {
+        <CardHeader Class="space-y-1">
+            <CardTitle Class="text-xl">Buat Kata Sandi Baru</CardTitle>
+            <CardDescription>
+                Kode OTP terverifikasi untuk <span class="font-medium text-foreground">@DisplayEmail</span>. Atur kata sandi baru Anda.
+            </CardDescription>
+        </CardHeader>
+
+        <CardContent Class="space-y-4">
+            <Field Label="Kata Sandi Baru" Required="true" Error="@_newPasswordError">
+                <Input Type="password"
+                       Value="@_newPassword"
+                       ValueChanged="v => _newPassword = v"
+                       Placeholder="Minimal 6 karakter" />
+            </Field>
+
+            <Field Label="Konfirmasi Kata Sandi Baru" Required="true" Error="@_confirmPasswordError">
+                <Input Type="password"
+                       Value="@_confirmPassword"
+                       ValueChanged="v => _confirmPassword = v"
+                       Placeholder="Ulangi kata sandi baru" />
+            </Field>
+
+            <Button Class="w-full" IsLoading="_savingPassword" OnClick="ResetPasswordAsync">
+                Simpan Kata Sandi Baru
+            </Button>
+        </CardContent>
+    }
+
+    <CardFooter Class="justify-center border-t pt-4">
+        <Button Variant="ButtonVariant.Link" Size="ButtonSize.Sm" OnClick="@(() => Nav.NavigateTo(AppRoutes.Login))">
+            Kembali ke Halaman Masuk
+        </Button>
+    </CardFooter>
+</Card>
+
+@code {
+    private const string DemoOtpCode = "123456";
+
+    [SupplyParameterFromQuery(Name = "email")] public string? Email { get; set; }
+    [SupplyParameterFromQuery(Name = "flow")] public string? Flow { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+
+    private string _otp = string.Empty;
+    private string _newPassword = string.Empty;
+    private string _confirmPassword = string.Empty;
+    private string? _error;
+    private string? _newPasswordError;
+    private string? _confirmPasswordError;
+    private bool _verifying;
+    private bool _otpVerified;
+    private bool _savingPassword;
+    private int _cooldownSeconds = 60;
+    private CancellationTokenSource? _timerCts;
+
+    private string DisplayEmail => string.IsNullOrWhiteSpace(Email) ? MockUsers.Default.Email : Email;
+    private bool IsLoginFlow => string.Equals(Flow, "login", StringComparison.OrdinalIgnoreCase);
+
+    protected override void OnInitialized()
+    {
+        StartCooldownTimer();
+    }
+
+    private void StartCooldownTimer()
+    {
+        _timerCts?.Cancel();
+        _timerCts?.Dispose();
+        _cooldownSeconds = 60;
+        var cts = new CancellationTokenSource();
+        _timerCts = cts;
+        _ = RunCooldownAsync(cts.Token);
+    }
+
+    private async Task RunCooldownAsync(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (_cooldownSeconds > 0 && await timer.WaitForNextTickAsync(token))
+            {
+                _cooldownSeconds--;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task VerifyOtpAsync(string code)
+    {
+        if (_verifying) return;
+        _error = null;
+
+        if (!string.Equals(code, DemoOtpCode, StringComparison.Ordinal))
+        {
+            _error = "Kode OTP tidak valid. Gunakan kode demo 123456.";
+            return;
+        }
+
+        _verifying = true;
+        await Task.Delay(200);
+        _verifying = false;
+
+        if (IsLoginFlow)
+        {
+            var matched = MockUsers.All.FirstOrDefault(u =>
+                string.Equals(u.Email, DisplayEmail, StringComparison.OrdinalIgnoreCase)) ?? MockUsers.Default;
+            await AuthProvider.SwitchUserAsync(matched.Id);
+            Sonner.Success("Login OTP berhasil", $"Selamat datang, {matched.Name} ({matched.Role})");
+            var destination = AppRoutes.IsSafeLocalReturnUrl(ReturnUrl) ? ReturnUrl! : AppRoutes.Home;
+            Nav.NavigateTo(destination);
+            return;
+        }
+
+        _otpVerified = true;
+        Sonner.Success("OTP terverifikasi", "Silakan buat kata sandi baru Anda.");
+    }
+
+    private Task ResendOtpAsync()
+    {
+        _error = null;
+        _otp = string.Empty;
+        StartCooldownTimer();
+        Sonner.Info("OTP dikirim ulang (Demo)", $"Kode verifikasi 123456 dikirim ke {DisplayEmail}");
+        return Task.CompletedTask;
+    }
+
+    private async Task ResetPasswordAsync()
+    {
+        _newPasswordError = string.IsNullOrWhiteSpace(_newPassword) || _newPassword.Length < 6
+            ? "Kata sandi minimal 6 karakter."
+            : null;
+        _confirmPasswordError = !string.Equals(_newPassword, _confirmPassword, StringComparison.Ordinal)
+            ? "Konfirmasi kata sandi tidak cocok."
+            : null;
+
+        if (_newPasswordError is not null || _confirmPasswordError is not null)
+        {
+            return;
+        }
+
+        _savingPassword = true;
+        await Task.Delay(250);
+        _savingPassword = false;
+
+        Sonner.Success("Kata sandi diperbarui", "Silakan masuk menggunakan kata sandi baru Anda.");
+        Nav.NavigateTo(AppRoutes.Login);
+    }
+
+    public void Dispose()
+    {
+        _timerCts?.Cancel();
+        _timerCts?.Dispose();
+    }
+}

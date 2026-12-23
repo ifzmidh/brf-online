@@ -1,4 +1,4 @@
-using BrfOnline.Models;
+using BrfOnline.Entities;
 using FluentValidation;
 
 namespace BrfOnline.Validation;

@@ -1,6 +1,6 @@
 # Models & Database Schema — BRF Online
 
-Dokumen ini menjelaskan seluruh model data di `src/BrfOnline/Models/` serta bagaimana **Entity Framework Core** memetakannya ke **SQL Server** melalui `AppDbContext`.
+Dokumen ini menjelaskan seluruh entitas di `src/BrfOnline/Entities/` dan DTO di `src/BrfOnline/Dtos/` serta bagaimana **Entity Framework Core** memetakannya ke **SQL Server** melalui `AppDbContext`.
 
 ---
 
@@ -8,11 +8,11 @@ Dokumen ini menjelaskan seluruh model data di `src/BrfOnline/Models/` serta baga
 
 | `DbSet` di `AppDbContext` | File Sumber | Keterangan |
 | :--- | :--- | :--- |
-| `Users` | `Models/UsersModels.cs` | Data profil user, relasi ke `Roles` & `Departements` |
-| `UsersAuth` | `Models/UsersModels.cs` | Kredensial login (`Email` unik, `PasswordHash`, `Otp`) |
-| `Roles` | `Models/RolesModels.cs` | Master data peran user |
-| `Departements` | `Models/DepartementsModels.cs` | Master data departemen |
-| `Brfs` | `Models/BrfModels.cs` | Dokumen BRF utama + owned JSON columns |
+| `Users` | `Entities/UsersModels.cs` | Data profil user, relasi ke `Roles` & `Departements` |
+| `UsersAuth` | `Entities/UsersModels.cs` | Kredensial login (`Email` unik, `PasswordHash`, `Otp`) |
+| `Roles` | `Entities/RolesModels.cs` | Master data peran user |
+| `Departements` | `Entities/DepartementsModels.cs` | Master data departemen |
+| `Brfs` | `Entities/BrfModels.cs` | Dokumen BRF utama + owned JSON columns |
 
 > **Catatan Konvensi EF Core:**
 > - Semua Foreign Key menggunakan `DeleteBehavior.Restrict` secara global di `OnModelCreating` untuk mencegah error *multiple cascade paths* di SQL Server.
@@ -56,12 +56,14 @@ Dokumen ini menjelaskan seluruh model data di `src/BrfOnline/Models/` serta baga
 
 ---
 
-### C. Scoring, Lookup, & API DTOs
+### C. Scoring, Lookup, & API DTOs (`Dtos/`)
 
-- **`ScoringModels.cs`**
+- **`Dtos/ScoringModels.cs`**
   - `ScoreCriterion`, `ScoreLevel`, `ScoreEntry`, `BrfScore` — model kriteria penilaian berbobot & snapshot skor historis.
   - `RankingItem` — DTO hasil proyeksi query ranking (bukan tabel DB).
-- **`LookupModels.cs`**
+- **`Dtos/LookupModels.cs`**
   - `LookupItem`, `QuestionConfig`, `HrisEmployee`, `LookupData` — data referensi form & HRIS.
-- **`ApiModels.cs`**
+- **`Dtos/MasterDataModels.cs`**
+  - `MasterDataQuery`, `UserListQuery`, `RoleDto`, `RoleUpsertRequest`, `DepartmentDto`, `DepartmentUpsertRequest`, `UserDto`, `CreateUserRequest`, `UpdateUserRequest` — DTO & query master data.
+- **`Dtos/ApiModels.cs`**
   - DTO request/response untuk endpoint REST API (`/api/*`).

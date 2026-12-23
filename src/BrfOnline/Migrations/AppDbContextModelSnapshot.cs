@@ -22,7 +22,7 @@ namespace BrfOnline.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("BrfOnline.Models.Brf", b =>
+            modelBuilder.Entity("BrfOnline.Entities.Brf", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -70,7 +70,7 @@ namespace BrfOnline.Migrations
                     b.ToTable("Brfs");
                 });
 
-            modelBuilder.Entity("BrfOnline.Models.Departements", b =>
+            modelBuilder.Entity("BrfOnline.Entities.Departements", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -106,7 +106,7 @@ namespace BrfOnline.Migrations
                     b.ToTable("Departements");
                 });
 
-            modelBuilder.Entity("BrfOnline.Models.Roles", b =>
+            modelBuilder.Entity("BrfOnline.Entities.Roles", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -142,7 +142,7 @@ namespace BrfOnline.Migrations
                     b.ToTable("Roles");
                 });
 
-            modelBuilder.Entity("BrfOnline.Models.Users", b =>
+            modelBuilder.Entity("BrfOnline.Entities.Users", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -180,7 +180,7 @@ namespace BrfOnline.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("BrfOnline.Models.UsersAuth", b =>
+            modelBuilder.Entity("BrfOnline.Entities.UsersAuth", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -219,9 +219,9 @@ namespace BrfOnline.Migrations
                     b.ToTable("UsersAuth");
                 });
 
-            modelBuilder.Entity("BrfOnline.Models.Brf", b =>
+            modelBuilder.Entity("BrfOnline.Entities.Brf", b =>
                 {
-                    b.OwnsMany("BrfOnline.Models.YesNoItem", "BusinessAnalysis", b1 =>
+                    b.OwnsMany("BrfOnline.Entities.YesNoItem", "BusinessAnalysis", b1 =>
                         {
                             b1.Property<Guid>("BrfId")
                                 .HasColumnType("uniqueidentifier");
@@ -250,7 +250,7 @@ namespace BrfOnline.Migrations
                                 .HasForeignKey("BrfId");
                         });
 
-                    b.OwnsMany("BrfOnline.Models.YesNoItem", "SupportingData", b1 =>
+                    b.OwnsMany("BrfOnline.Entities.YesNoItem", "SupportingData", b1 =>
                         {
                             b1.Property<Guid>("BrfId")
                                 .HasColumnType("uniqueidentifier");
@@ -279,7 +279,7 @@ namespace BrfOnline.Migrations
                                 .HasForeignKey("BrfId");
                         });
 
-                    b.OwnsOne("BrfOnline.Models.BrfDescription", "Description", b1 =>
+                    b.OwnsOne("BrfOnline.Entities.BrfDescription", "Description", b1 =>
                         {
                             b1.Property<Guid>("BrfId")
                                 .HasColumnType("uniqueidentifier");
@@ -323,7 +323,7 @@ namespace BrfOnline.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("BrfId");
 
-                            b1.OwnsOne("BrfOnline.Models.AlignedWithRkWpb", "AlignedWithRkWpb", b2 =>
+                            b1.OwnsOne("BrfOnline.Entities.AlignedWithRkWpb", "AlignedWithRkWpb", b2 =>
                                 {
                                     b2.Property<Guid>("BrfDescriptionBrfId")
                                         .HasColumnType("uniqueidentifier");
@@ -342,7 +342,7 @@ namespace BrfOnline.Migrations
                                         .HasForeignKey("BrfDescriptionBrfId");
                                 });
 
-                            b1.OwnsOne("BrfOnline.Models.DocumentOwner", "Owner", b2 =>
+                            b1.OwnsOne("BrfOnline.Entities.DocumentOwner", "Owner", b2 =>
                                 {
                                     b2.Property<Guid>("BrfDescriptionBrfId")
                                         .HasColumnType("uniqueidentifier");
@@ -363,7 +363,7 @@ namespace BrfOnline.Migrations
                                         .HasForeignKey("BrfDescriptionBrfId");
                                 });
 
-                            b1.OwnsOne("BrfOnline.Models.PersonInCharge", "Pic", b2 =>
+                            b1.OwnsOne("BrfOnline.Entities.PersonInCharge", "Pic", b2 =>
                                 {
                                     b2.Property<Guid>("BrfDescriptionBrfId")
                                         .HasColumnType("uniqueidentifier");
@@ -398,7 +398,7 @@ namespace BrfOnline.Migrations
                                 .IsRequired();
                         });
 
-                    b.OwnsMany("BrfOnline.Models.BrfHistoryItem", "History", b1 =>
+                    b.OwnsMany("BrfOnline.Entities.BrfHistoryItem", "History", b1 =>
                         {
                             b1.Property<Guid>("BrfId")
                                 .HasColumnType("uniqueidentifier");
@@ -431,7 +431,7 @@ namespace BrfOnline.Migrations
                                 .HasForeignKey("BrfId");
                         });
 
-                    b.OwnsOne("BrfOnline.Models.Conclusion", "Conclusion", b1 =>
+                    b.OwnsOne("BrfOnline.Entities.Conclusion", "Conclusion", b1 =>
                         {
                             b1.Property<Guid>("BrfId")
                                 .HasColumnType("uniqueidentifier");
@@ -453,7 +453,7 @@ namespace BrfOnline.Migrations
                                 .HasForeignKey("BrfId");
                         });
 
-                    b.OwnsOne("BrfOnline.Models.CrossFunction", "CrossFunction", b1 =>
+                    b.OwnsOne("BrfOnline.Entities.CrossFunction", "CrossFunction", b1 =>
                         {
                             b1.Property<Guid>("BrfId")
                                 .HasColumnType("uniqueidentifier");
@@ -469,7 +469,7 @@ namespace BrfOnline.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("BrfId");
 
-                            b1.OwnsMany("BrfOnline.Models.YesNoItem", "Items", b2 =>
+                            b1.OwnsMany("BrfOnline.Entities.YesNoItem", "Items", b2 =>
                                 {
                                     b2.Property<Guid>("CrossFunctionBrfId")
                                         .HasColumnType("uniqueidentifier");
@@ -501,7 +501,7 @@ namespace BrfOnline.Migrations
                             b1.Navigation("Items");
                         });
 
-                    b.OwnsOne("BrfOnline.Models.Estimation", "Estimation", b1 =>
+                    b.OwnsOne("BrfOnline.Entities.Estimation", "Estimation", b1 =>
                         {
                             b1.Property<Guid>("BrfId")
                                 .HasColumnType("uniqueidentifier");
@@ -543,15 +543,15 @@ namespace BrfOnline.Migrations
                     b.Navigation("SupportingData");
                 });
 
-            modelBuilder.Entity("BrfOnline.Models.Users", b =>
+            modelBuilder.Entity("BrfOnline.Entities.Users", b =>
                 {
-                    b.HasOne("BrfOnline.Models.Departements", "Department")
+                    b.HasOne("BrfOnline.Entities.Departements", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("BrfOnline.Models.Roles", "Role")
+                    b.HasOne("BrfOnline.Entities.Roles", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -562,11 +562,11 @@ namespace BrfOnline.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("BrfOnline.Models.UsersAuth", b =>
+            modelBuilder.Entity("BrfOnline.Entities.UsersAuth", b =>
                 {
-                    b.HasOne("BrfOnline.Models.Users", "User")
+                    b.HasOne("BrfOnline.Entities.Users", "User")
                         .WithOne()
-                        .HasForeignKey("BrfOnline.Models.UsersAuth", "UserId")
+                        .HasForeignKey("BrfOnline.Entities.UsersAuth", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
