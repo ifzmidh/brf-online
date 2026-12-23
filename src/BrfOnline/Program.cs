@@ -51,12 +51,24 @@ builder.Services.AddSingleton<BrfStore>();
 builder.Services.AddScoped<IBrfApiClient, MockBrfApiClient>();
 builder.Services.AddScoped<IPasswordHasher<UsersAuth>, PasswordHasher<UsersAuth>>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<IMasterDataService, MasterDataService>();
+builder.Services.AddScoped<IRolesService, RolesService>();
+builder.Services.AddScoped<IDepartmentsService, DepartmentsService>();
+builder.Services.AddScoped<IUsersService, UsersService>();
 builder.Services.AddScoped<IRatePrioritiesService, RatePrioritiesService>();
 builder.Services.AddScoped<SonnerService>();
 builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
 
 var app = builder.Build();
+
+if (args.Contains("--seed", StringComparer.OrdinalIgnoreCase))
+{
+    var ok = await DbSeeder.SeedAsync(app.Services);
+    if (!ok)
+    {
+        Environment.ExitCode = 1;
+    }
+    return;
+}
 
 if (!app.Environment.IsDevelopment())
 {

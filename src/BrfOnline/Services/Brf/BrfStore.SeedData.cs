@@ -20,7 +20,9 @@ public sealed partial class BrfStore
         ConclusionCategories = ["New Application", "Enhancement", "Integration"]
     };
 
-    private List<BrfModel> SeedBrfs()
+    private List<BrfModel> SeedBrfs() => CreateSampleBrfs();
+
+    internal static List<BrfModel> CreateSampleBrfs()
     {
         var year = DateTime.Today.Year;
         return

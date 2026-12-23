@@ -20,6 +20,49 @@ public static class Permissions
     public static readonly string[] All =
     [
         BrfCreate, BrfReadOwn, BrfReadAll, BrfEditOwn, BrfDeleteOwn,
-        BrfFinalize, ConclusionWrite, ScoreWrite, RankingRead, CriteriaManage, PdfExport, MasterDataAccess
+        BrfFinalize, ConclusionWrite, ScoreWrite, RankingRead, CriteriaManage, PdfExport,
+        MasterDataAccess
     ];
+
+    public static readonly string[] Pemohon =
+    [
+        BrfCreate,
+        BrfReadOwn,
+        BrfEditOwn,
+        BrfDeleteOwn,
+        BrfFinalize,
+        PdfExport
+    ];
+
+    public static readonly string[] BusinessSolution =
+    [
+        BrfReadAll,
+        ConclusionWrite,
+        ScoreWrite,
+        RankingRead,
+        PdfExport
+    ];
+
+    public static readonly string[] Admin =
+    [
+        ..BusinessSolution,
+        CriteriaManage,
+        MasterDataAccess
+    ];
+
+    public static string[] GetForRole(string? roleCodeOrName)
+    {
+        if (string.IsNullOrWhiteSpace(roleCodeOrName))
+        {
+            return [];
+        }
+
+        return roleCodeOrName.Trim().ToUpperInvariant() switch
+        {
+            "ADMIN" => Admin,
+            "BSOL" or "BUSINESS SOLUTION" => BusinessSolution,
+            "PEMOHON" or "USER" => Pemohon,
+            _ => []
+        };
+    }
 }

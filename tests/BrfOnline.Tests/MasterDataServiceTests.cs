@@ -19,7 +19,12 @@ public class MasterDataServiceTests
         public AppDbContext CreateDbContext() => new(options);
     }
 
-    private static (AppDbContext Db, MasterDataService Service, PasswordHasher<UsersAuth> Hasher) CreateContext()
+    private static (
+        AppDbContext Db,
+        RolesService Roles,
+        DepartmentsService Departments,
+        UsersService Users,
+        PasswordHasher<UsersAuth> Hasher) CreateContext()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase($"MasterDataTest_{Guid.NewGuid():N}")
@@ -27,24 +32,28 @@ public class MasterDataServiceTests
         var factory = new TestDbContextFactory(options);
         var db = factory.CreateDbContext();
         var hasher = new PasswordHasher<UsersAuth>();
-        var service = new MasterDataService(factory, hasher);
-        return (db, service, hasher);
+        return (
+            db,
+            new RolesService(factory),
+            new DepartmentsService(factory),
+            new UsersService(factory, hasher),
+            hasher);
     }
 
     [Fact]
     public async Task RolesCrud_EnforcesValidationDuplicatesAndRelations()
     {
-        var (db, service, _) = CreateContext();
+        var (db, roles, _, _, _) = CreateContext();
         await using var _ = db;
 
         // Validation error (422)
-        var invalid = await service.CreateRoleAsync(new RoleUpsertRequest { Code = "", Name = "" });
+        var invalid = await roles.CreateRoleAsync(new RoleUpsertRequest { Code = "", Name = "" });
         Assert.False(invalid.IsSuccess);
         Assert.Equal(422, invalid.StatusCode);
         Assert.NotEmpty(invalid.ValidationErrors);
 
         // Create (201) + Code normalization
-        var created = await service.CreateRoleAsync(new RoleUpsertRequest
+        var created = await roles.CreateRoleAsync(new RoleUpsertRequest
         {
             Code = "  bs_lead ",
             Name = "Business Solution Lead",
@@ -56,7 +65,7 @@ public class MasterDataServiceTests
         Assert.Equal("BS_LEAD", created.Data!.Code);
 
         // Duplicate code (409)
-        var duplicate = await service.CreateRoleAsync(new RoleUpsertRequest
+        var duplicate = await roles.CreateRoleAsync(new RoleUpsertRequest
         {
             Code = "BS_LEAD",
             Name = "Duplicate"
@@ -65,24 +74,24 @@ public class MasterDataServiceTests
         Assert.Equal(409, duplicate.StatusCode);
 
         // Second inactive role for filter & paging
-        await service.CreateRoleAsync(new RoleUpsertRequest
+        await roles.CreateRoleAsync(new RoleUpsertRequest
         {
             Code = "AUDITOR",
             Name = "Auditor",
             IsActive = false
         });
 
-        var activeOnly = await service.GetRolesAsync(new MasterDataQuery { IsActive = true });
+        var activeOnly = await roles.GetRolesAsync(new MasterDataQuery { IsActive = true });
         Assert.True(activeOnly.IsSuccess);
         Assert.Single(activeOnly.Data!.Items);
         Assert.Equal("BS_LEAD", activeOnly.Data.Items[0].Code);
 
-        var search = await service.GetRolesAsync(new MasterDataQuery { Search = "aud" });
+        var search = await roles.GetRolesAsync(new MasterDataQuery { Search = "aud" });
         Assert.Single(search.Data!.Items);
         Assert.Equal("AUDITOR", search.Data.Items[0].Code);
 
         // Update
-        var updated = await service.UpdateRoleAsync(created.Data.Id, new RoleUpsertRequest
+        var updated = await roles.UpdateRoleAsync(created.Data.Id, new RoleUpsertRequest
         {
             Code = "BS_ADMIN",
             Name = "BS Admin",
@@ -93,10 +102,10 @@ public class MasterDataServiceTests
         Assert.Equal("BS Admin", updated.Data.Name);
 
         // Delete when unused succeeds
-        var deleted = await service.DeleteRoleAsync(search.Data.Items[0].Id);
+        var deleted = await roles.DeleteRoleAsync(search.Data.Items[0].Id);
         Assert.True(deleted.IsSuccess);
 
-        var missing = await service.GetRoleByIdAsync(search.Data.Items[0].Id);
+        var missing = await roles.GetRoleByIdAsync(search.Data.Items[0].Id);
         Assert.False(missing.IsSuccess);
         Assert.Equal(404, missing.StatusCode);
     }
@@ -104,32 +113,32 @@ public class MasterDataServiceTests
     [Fact]
     public async Task DepartmentsCrud_EnforcesValidationDuplicatesAndPaging()
     {
-        var (db, service, _) = CreateContext();
+        var (db, _, departments, _, _) = CreateContext();
         await using var _ = db;
 
-        var invalid = await service.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "", Name = "IT" });
+        var invalid = await departments.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "", Name = "IT" });
         Assert.False(invalid.IsSuccess);
         Assert.Equal(422, invalid.StatusCode);
 
-        var d1 = await service.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "prod", Name = "Produksi" });
-        var d2 = await service.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "hsse", Name = "HSSE" });
-        var d3 = await service.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "expl", Name = "Eksplorasi", IsActive = false });
+        var d1 = await departments.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "prod", Name = "Produksi" });
+        var d2 = await departments.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "hsse", Name = "HSSE" });
+        var d3 = await departments.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "expl", Name = "Eksplorasi", IsActive = false });
         Assert.True(d1.IsSuccess && d2.IsSuccess && d3.IsSuccess);
         Assert.Equal("PROD", d1.Data!.Code);
 
-        var dup = await service.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "PROD", Name = "Other" });
+        var dup = await departments.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "PROD", Name = "Other" });
         Assert.False(dup.IsSuccess);
         Assert.Equal(409, dup.StatusCode);
 
-        var page1 = await service.GetDepartmentsAsync(new MasterDataQuery { Page = 1, PageSize = 2 });
+        var page1 = await departments.GetDepartmentsAsync(new MasterDataQuery { Page = 1, PageSize = 2 });
         Assert.Equal(3, page1.Data!.TotalCount);
         Assert.Equal(2, page1.Data.TotalPages);
         Assert.Equal(2, page1.Data.Items.Count);
 
-        var activeList = await service.GetActiveDepartmentsAsync();
+        var activeList = await departments.GetActiveDepartmentsAsync();
         Assert.Equal(2, activeList.Data!.Count);
 
-        var updated = await service.UpdateDepartmentAsync(d2.Data!.Id, new DepartmentUpsertRequest
+        var updated = await departments.UpdateDepartmentAsync(d2.Data!.Id, new DepartmentUpsertRequest
         {
             Code = "HSSE",
             Name = "HSSE & Sustainability",
@@ -138,22 +147,22 @@ public class MasterDataServiceTests
         Assert.True(updated.IsSuccess);
         Assert.Equal("HSSE & Sustainability", updated.Data!.Name);
 
-        var deleted = await service.DeleteDepartmentAsync(d3.Data!.Id);
+        var deleted = await departments.DeleteDepartmentAsync(d3.Data!.Id);
         Assert.True(deleted.IsSuccess);
     }
 
     [Fact]
     public async Task UsersCrud_HashesPassword_FiltersCorrectly_AndBlocksReferencedMasterDelete()
     {
-        var (db, service, hasher) = CreateContext();
+        var (db, roles, departments, users, hasher) = CreateContext();
         await using var _ = db;
 
-        var role = (await service.CreateRoleAsync(new RoleUpsertRequest { Code = "USER", Name = "Pemohon" })).Data!;
-        var adminRole = (await service.CreateRoleAsync(new RoleUpsertRequest { Code = "ADMIN", Name = "Admin" })).Data!;
-        var dept = (await service.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "IT", Name = "IT Ops" })).Data!;
+        var role = (await roles.CreateRoleAsync(new RoleUpsertRequest { Code = "USER", Name = "Pemohon" })).Data!;
+        var adminRole = (await roles.CreateRoleAsync(new RoleUpsertRequest { Code = "ADMIN", Name = "Admin" })).Data!;
+        var dept = (await departments.CreateDepartmentAsync(new DepartmentUpsertRequest { Code = "IT", Name = "IT Ops" })).Data!;
 
         // Invalid Role/Department -> 422
-        var invalidFk = await service.CreateUserAsync(new CreateUserRequest
+        var invalidFk = await users.CreateUserAsync(new CreateUserRequest
         {
             FullName = "Test User",
             Email = "test@example.com",
@@ -165,7 +174,7 @@ public class MasterDataServiceTests
         Assert.Equal(422, invalidFk.StatusCode);
 
         // Create user (201)
-        var created = await service.CreateUserAsync(new CreateUserRequest
+        var created = await users.CreateUserAsync(new CreateUserRequest
         {
             FullName = "  Andi Wijaya  ",
             Email = "ANDI@Pertamina.com ",
@@ -188,7 +197,7 @@ public class MasterDataServiceTests
             hasher.VerifyHashedPassword(storedAuth, storedAuth.PasswordHash, "Secret123!"));
 
         // Duplicate email -> 409
-        var dupEmail = await service.CreateUserAsync(new CreateUserRequest
+        var dupEmail = await users.CreateUserAsync(new CreateUserRequest
         {
             FullName = "Other",
             Email = "andi@pertamina.com",
@@ -200,17 +209,17 @@ public class MasterDataServiceTests
         Assert.Equal(409, dupEmail.StatusCode);
 
         // Deleting referenced Role or Department is blocked (409)
-        var deleteRoleRes = await service.DeleteRoleAsync(role.Id);
+        var deleteRoleRes = await roles.DeleteRoleAsync(role.Id);
         Assert.False(deleteRoleRes.IsSuccess);
         Assert.Equal(409, deleteRoleRes.StatusCode);
 
-        var deleteDeptRes = await service.DeleteDepartmentAsync(dept.Id);
+        var deleteDeptRes = await departments.DeleteDepartmentAsync(dept.Id);
         Assert.False(deleteDeptRes.IsSuccess);
         Assert.Equal(409, deleteDeptRes.StatusCode);
 
         // Update user without changing password keeps existing hash
         var oldHash = storedAuth.PasswordHash;
-        var updatedNoPass = await service.UpdateUserAsync(created.Data.Id, new UpdateUserRequest
+        var updatedNoPass = await users.UpdateUserAsync(created.Data.Id, new UpdateUserRequest
         {
             FullName = "Andi Wijaya Updated",
             Email = "andi@pertamina.com",
@@ -223,7 +232,7 @@ public class MasterDataServiceTests
         Assert.Equal(oldHash, (await db.UsersAuth.AsNoTracking().SingleAsync(a => a.UserId == created.Data.Id)).PasswordHash);
 
         // Update with NewPassword rotates hash
-        var updatedWithPass = await service.UpdateUserAsync(created.Data.Id, new UpdateUserRequest
+        var updatedWithPass = await users.UpdateUserAsync(created.Data.Id, new UpdateUserRequest
         {
             FullName = "Andi Wijaya Updated",
             Email = "andi.new@pertamina.com",
@@ -238,7 +247,7 @@ public class MasterDataServiceTests
             hasher.VerifyHashedPassword(rotatedAuth, rotatedAuth.PasswordHash, "NewPassword999!"));
 
         // Filter query
-        var filtered = await service.GetUsersAsync(new UserListQuery
+        var filtered = await users.GetUsersAsync(new UserListQuery
         {
             RoleId = adminRole.Id,
             DepartmentId = dept.Id,
@@ -248,24 +257,24 @@ public class MasterDataServiceTests
         Assert.Single(filtered.Data!.Items);
 
         // Delete removes User and UsersAuth
-        var deleted = await service.DeleteUserAsync(created.Data.Id);
+        var deleted = await users.DeleteUserAsync(created.Data.Id);
         Assert.True(deleted.IsSuccess);
         Assert.False(await db.Users.AnyAsync(u => u.Id == created.Data.Id));
         Assert.False(await db.UsersAuth.AnyAsync(a => a.UserId == created.Data.Id));
 
         // Now unused role & department can be deleted
-        Assert.True((await service.DeleteRoleAsync(role.Id)).IsSuccess);
-        Assert.True((await service.DeleteDepartmentAsync(dept.Id)).IsSuccess);
+        Assert.True((await roles.DeleteRoleAsync(role.Id)).IsSuccess);
+        Assert.True((await departments.DeleteDepartmentAsync(dept.Id)).IsSuccess);
     }
 
     [Fact]
     public async Task MasterDataController_CrudEndpoints_WorkEndToEnd()
     {
-        var (db, service, _) = CreateContext();
+        var (db, roles, departments, users, _) = CreateContext();
         await using var _ = db;
 
         var admin = MockUsers.FindById("admin-1");
-        var controller = new MasterDataController(service)
+        var controller = new MasterDataController(roles, departments, users)
         {
             ControllerContext = new ControllerContext
             {
@@ -305,14 +314,14 @@ public class MasterDataServiceTests
     }
 
     [Fact]
-    public async Task MasterDataService_SupportsConcurrentQueriesWithoutDbContextConflict()
+    public async Task MasterDataServices_SupportConcurrentQueriesWithoutDbContextConflict()
     {
-        var (db, service, _) = CreateContext();
+        var (db, roles, departments, users, _) = CreateContext();
         await using var _ = db;
 
-        var rolesTask = service.GetActiveRolesAsync();
-        var deptsTask = service.GetActiveDepartmentsAsync();
-        var usersTask = service.GetUsersAsync(new UserListQuery());
+        var rolesTask = roles.GetActiveRolesAsync();
+        var deptsTask = departments.GetActiveDepartmentsAsync();
+        var usersTask = users.GetUsersAsync(new UserListQuery());
 
         await Task.WhenAll(rolesTask, deptsTask, usersTask);
 
