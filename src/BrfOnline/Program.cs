@@ -1,16 +1,21 @@
+using System.Security.Claims;
 using BrfOnline.Auth;
 using BrfOnline.Components;
 using BrfOnline.Data;
 using BrfOnline.Entities;
 using BrfOnline.Services;
+using BrfOnline.Services.Announcements;
 using BrfOnline.Services.Brf;
 using BrfOnline.Services.Login;
 using BrfOnline.Services.MasterData;
 using BrfOnline.Services.RatePriorities;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -24,9 +29,53 @@ builder.Services.AddControllers();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Authentication & Policy-based Authorization (shared across MVC Controllers & Blazor Components)
-builder.Services.AddAuthentication(MockAuthHandler.SchemeName)
+// Options (JWT)
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.AddSingleton<JwtSigningKeyProvider>();
+
+// Authentication (Dual-scheme: JWT Bearer untuk API Bearer token, MockAuth untuk Blazor UI & kompatibilitas dev)
+const string AppAuthScheme = "AppAuth";
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultScheme = AppAuthScheme;
+        options.DefaultAuthenticateScheme = AppAuthScheme;
+        options.DefaultChallengeScheme = AppAuthScheme;
+    })
+    .AddPolicyScheme(AppAuthScheme, AppAuthScheme, options =>
+    {
+        options.ForwardDefaultSelector = ctx =>
+        {
+            var authHeader = ctx.Request.Headers.Authorization.ToString();
+            if (ctx.Request.Path.StartsWithSegments("/api") &&
+                authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                return JwtBearerDefaults.AuthenticationScheme;
+            }
+
+            return MockAuthHandler.SchemeName;
+        };
+    })
+    .AddJwtBearer()
     .AddScheme<AuthenticationSchemeOptions, MockAuthHandler>(MockAuthHandler.SchemeName, null);
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<JwtSigningKeyProvider, IOptions<JwtOptions>>((jwtOptions, keyProvider, opt) =>
+    {
+        var cfg = opt.Value;
+        jwtOptions.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = cfg.Issuer,
+            ValidateAudience = true,
+            ValidAudience = cfg.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = keyProvider.SecurityKey,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role
+        };
+    });
 
 builder.Services.AddAuthorization(options =>
 {
@@ -50,13 +99,28 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddSingleton<BrfStore>();
 builder.Services.AddScoped<IBrfApiClient, MockBrfApiClient>();
 builder.Services.AddScoped<IPasswordHasher<UsersAuth>, PasswordHasher<UsersAuth>>();
+builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<IMasterDataService, MasterDataService>();
+builder.Services.AddScoped<IRolesService, RolesService>();
+builder.Services.AddScoped<IDepartmentsService, DepartmentsService>();
+builder.Services.AddScoped<IUsersService, UsersService>();
+builder.Services.AddScoped<ITimelineService, TimelineService>();
 builder.Services.AddScoped<IRatePrioritiesService, RatePrioritiesService>();
+builder.Services.AddScoped<IAnnouncementsService, AnnouncementsService>();
 builder.Services.AddScoped<SonnerService>();
 builder.Services.AddScoped<ISonnerService>(sp => sp.GetRequiredService<SonnerService>());
 
 var app = builder.Build();
+
+if (args.Contains("--seed", StringComparer.OrdinalIgnoreCase))
+{
+    var ok = await DbSeeder.SeedAsync(app.Services);
+    if (!ok)
+    {
+        Environment.ExitCode = 1;
+    }
+    return;
+}
 
 if (!app.Environment.IsDevelopment())
 {

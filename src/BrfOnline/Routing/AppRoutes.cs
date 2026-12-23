@@ -17,10 +17,12 @@ public static class AppRoutes
     public const string BrfEdit = "/brf/{Id:guid}/edit";
     public const string Ranking = "/ranking";
     public const string AdminCriteria = "/admin/criteria";
+    public const string Announcements = "/announcements";
     public const string MasterData = "/masterdata";
     public const string MasterDataUsers = "/masterdata/users";
     public const string MasterDataDepartments = "/masterdata/departments";
     public const string MasterDataRoles = "/masterdata/roles";
+    public const string MasterDataTimelines = "/masterdata/timelines";
 
     public const string Forbidden = "/403";
     public const string NotFound = "/not-found";
@@ -53,6 +55,7 @@ public static class AppRoutes
     public static string BrfPdfApiUrl(Guid id) => $"/api/brf/{id}/pdf";
 
     // MVC API Controller Routes
+    public const string ApiAuth = "api/auth";
     public const string ApiBrf = "api/brf";
     public const string ApiScoring = "api/brf/{brfId:guid}/score";
     public const string ApiCriteria = "api/criteria";
@@ -60,4 +63,5 @@ public static class AppRoutes
     public const string ApiLookups = "api/lookups";
     public const string ApiMasterData = "api/masterdata";
     public const string ApiRatePriorities = "api/rate-priorities";
+    public const string ApiAnnouncements = "api/announcements";
 }

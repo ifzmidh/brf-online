@@ -2,7 +2,9 @@
 @attribute [Route(AppRoutes.MasterDataUsers)]
 @attribute [Authorize(Policy = Permissions.MasterDataAccess)]
 @implements IDisposable
-@inject IMasterDataService MasterDataService
+@inject IRolesService RolesService
+@inject IDepartmentsService DepartmentsService
+@inject IUsersService UsersService
 @inject SonnerService Sonner
 
 <PageTitle>Master Data Pengguna - BRF Online</PageTitle>

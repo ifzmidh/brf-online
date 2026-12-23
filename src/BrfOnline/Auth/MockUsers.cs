@@ -24,41 +24,9 @@ public sealed record MockUser(
 
 public static class MockUsers
 {
-    private static readonly string[] PemohonPermissions =
-    [
-        Permissions.BrfCreate,
-        Permissions.BrfReadOwn,
-        Permissions.BrfEditOwn,
-        Permissions.BrfDeleteOwn,
-        Permissions.BrfFinalize,
-        Permissions.PdfExport
-    ];
-
-    private static readonly string[] BusinessSolutionPermissions =
-    [
-        Permissions.BrfReadAll,
-        Permissions.ConclusionWrite,
-        Permissions.ScoreWrite,
-        Permissions.RankingRead,
-        Permissions.PdfExport
-    ];
-
-    private static readonly string[] AdminPermissions =
-    [
-        ..BusinessSolutionPermissions,
-        Permissions.CriteriaManage,
-        Permissions.MasterDataAccess
-    ];
-
     public static readonly IReadOnlyList<MockUser> All =
     [
-        new("pemohon-prod", "Andi Wijaya", "andi.wijaya@pertamina-placeholder.com", "Pemohon", "PROD", "Operasi Produksi (PLACEHOLDER)", PemohonPermissions),
-        new("pemohon-hsse", "Siti Rahmawati", "siti.rahmawati@pertamina-placeholder.com", "Pemohon", "HSSE", "HSSE & Keberlanjutan (PLACEHOLDER)", PemohonPermissions),
-        new("pemohon-expl", "Bambang Nugroho", "bambang.nugroho@pertamina-placeholder.com", "Pemohon", "EXPL", "Eksplorasi & Pengembangan (PLACEHOLDER)", PemohonPermissions),
-        new("bs-rina", "Rina Kusuma", "rina.kusuma@pertamina-placeholder.com", "Business Solution", "BSOL", "Business Solution (PLACEHOLDER)", BusinessSolutionPermissions),
-        new("bs-budi", "Budi Santoso", "budi.santoso@pertamina-placeholder.com", "Business Solution", "BSOL", "Business Solution (PLACEHOLDER)", BusinessSolutionPermissions),
-        new("admin-1", "Hendra Gunawan", "hendra.gunawan@pertamina-placeholder.com", "Admin", "IT-OPS", "IT & Digital Operations (PLACEHOLDER)", AdminPermissions),
-        new("admin-2", "Dewi Lestari", "dewi.lestari@pertamina-placeholder.com", "Admin", "BSOL", "Business Solution (PLACEHOLDER)", AdminPermissions)
+        new("admin-hanif", "Hanif Azmi", "hafizcurup@gmail.com", "Admin", "BSOL", "Business Solution", Permissions.Admin)
     ];
 
     public static MockUser Default => All[0];
@@ -76,7 +44,30 @@ public static class MockUsers
     public static MockUser FromPrincipal(ClaimsPrincipal? principal)
     {
         var userId = principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return FindById(userId);
+        var exact = FindExactById(userId);
+        if (exact is not null)
+        {
+            return exact;
+        }
+
+        if (principal?.Identity?.IsAuthenticated == true && !string.IsNullOrWhiteSpace(userId))
+        {
+            var email = principal.FindFirst(ClaimTypes.Email)?.Value ?? string.Empty;
+            var name = principal.FindFirst(ClaimTypes.Name)?.Value ?? email;
+            var role = principal.FindFirst(ClaimTypes.Role)?.Value ?? "Pemohon";
+            var deptId = principal.FindFirst("department_id")?.Value
+                         ?? principal.FindFirst("DepartmentId")?.Value
+                         ?? string.Empty;
+            var deptName = principal.FindFirst("department_name")?.Value ?? deptId;
+            var permissions = principal.FindAll(Permissions.ClaimType)
+                .Select(c => c.Value)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+
+            return new MockUser(userId, name, email, role, deptId, deptName, permissions);
+        }
+
+        return Default;
     }
 
     public static ClaimsPrincipal BuildPrincipal(MockUser user)

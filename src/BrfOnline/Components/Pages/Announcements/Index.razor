@@ -1,0 +1,243 @@
+@attribute [Route(AppRoutes.Announcements)]
+@attribute [Authorize]
+@implements IDisposable
+@inject IAnnouncementsService AnnouncementsService
+@inject MockAuthenticationStateProvider AuthProvider
+@inject SonnerService Sonner
+
+<PageTitle>Papan Pengumuman - BRF Online</PageTitle>
+
+<div class="space-y-6">
+    <div class="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Papan Pengumuman</h1>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Informasi terbaru, jadwal review BRF, dan panduan untuk seluruh pengguna.
+            </p>
+        </div>
+
+        <AuthorizeView Policy="@Permissions.AnnouncementManage">
+            <Button Class="gap-1.5" OnClick="OpenCreateDialog">
+                <Blazicon Svg="Lucide.Plus" class="h-4 w-4" />
+                <span>Buat Pengumuman</span>
+            </Button>
+        </AuthorizeView>
+    </div>
+
+    <Card>
+        <CardContent Class="pt-6">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="lg:col-span-2">
+                    <Input Value="@(_query.Search ?? "")"
+                           ValueChanged="OnSearchChanged"
+                           Placeholder="Cari judul atau isi pengumuman..." />
+                </div>
+
+                <Select Value="@_categoryFilter" ValueChanged="OnCategoryChanged">
+                    <option value="">Semua Kategori</option>
+                    @foreach (var cat in AnnouncementCategories.All)
+                    {
+                        <option @key="cat" value="@cat">@cat</option>
+                    }
+                </Select>
+
+                @if (_canManage)
+                {
+                    <Select Value="@_publishFilter" ValueChanged="OnPublishFilterChanged">
+                        <option value="">Semua Status</option>
+                        <option value="true">Dipublikasikan</option>
+                        <option value="false">Draft</option>
+                    </Select>
+                }
+            </div>
+        </CardContent>
+    </Card>
+
+    @if (_loading)
+    {
+        <div class="space-y-3">
+            @for (var i = 0; i < 3; i++)
+            {
+                <Card @key="i"><CardContent Class="pt-6"><Skeleton Class="h-28 w-full" /></CardContent></Card>
+            }
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <Alert Variant="AlertVariant.Destructive" Title="Gagal memuat pengumuman">
+            <p>@_error</p>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="mt-3" OnClick="LoadAsync">Coba Lagi</Button>
+        </Alert>
+    }
+    else if (_result is null || _result.Items.Count == 0)
+    {
+        <EmptyState Title="Belum ada pengumuman"
+                    Description="Pengumuman baru dari Business Solution atau Admin akan muncul di sini."
+                    Class="rounded-xl border border-dashed bg-card/50">
+            <Action>
+                <AuthorizeView Policy="@Permissions.AnnouncementManage">
+                    <Button Class="gap-1.5" OnClick="OpenCreateDialog">
+                        <Blazicon Svg="Lucide.Plus" class="h-4 w-4" />
+                        <span>Buat Pengumuman</span>
+                    </Button>
+                </AuthorizeView>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="space-y-4">
+            @foreach (var item in _result.Items)
+            {
+                <Card @key="item.Id" Class="@(item.IsPinned ? "border-primary/40 bg-primary/[0.02]" : null)">
+                    <CardHeader Class="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <Badge Variant="@GetCategoryBadgeVariant(item.Category)">@item.Category</Badge>
+                                @if (item.IsPinned)
+                                {
+                                    <Badge Variant="BadgeVariant.Outline" Class="gap-1 border-primary/40 text-primary">
+                                        <Blazicon Svg="Lucide.Pin" class="h-3 w-3" />
+                                        <span>Disematkan</span>
+                                    </Badge>
+                                }
+                                @if (!item.IsPublished)
+                                {
+                                    <Badge Variant="BadgeVariant.Secondary">Draft</Badge>
+                                }
+                                @if (item.ExpiresAt.HasValue && item.ExpiresAt.Value <= DateTime.UtcNow)
+                                {
+                                    <Badge Variant="BadgeVariant.Destructive">Kedaluwarsa</Badge>
+                                }
+                            </div>
+                            <CardTitle Class="text-lg">@item.Title</CardTitle>
+                            <CardDescription>
+                                Oleh @item.CreatedBy • @((item.PublishedAt ?? item.CreatedAt).ToLocalTime().ToString("dd MMM yyyy, HH:mm"))
+                                @if (item.ExpiresAt.HasValue)
+                                {
+                                    <span> • Berlaku s/d @item.ExpiresAt.Value.ToLocalTime().ToString("dd MMM yyyy")</span>
+                                }
+                            </CardDescription>
+                        </div>
+
+                        <AuthorizeView Policy="@Permissions.AnnouncementManage">
+                            <div class="flex shrink-0 items-center gap-1">
+                                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm"
+                                        Title="@(item.IsPinned ? "Lepas sematan" : "Sematkan di atas")"
+                                        OnClick="@(() => TogglePinAsync(item))">
+                                    <Blazicon Svg="@(item.IsPinned ? Lucide.PinOff : Lucide.Pin)" class="h-4 w-4" />
+                                </Button>
+                                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm"
+                                        Title="Edit" OnClick="@(() => OpenEditDialog(item))">
+                                    <Blazicon Svg="Lucide.SquarePen" class="h-4 w-4" />
+                                </Button>
+                                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="text-destructive hover:text-destructive"
+                                        Title="Hapus" OnClick="@(() => ConfirmDelete(item))">
+                                    <Blazicon Svg="Lucide.Trash" class="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </AuthorizeView>
+                    </CardHeader>
+                    <CardContent>
+                        <MarkdownViewer Content="@item.ContentMarkdown" />
+                    </CardContent>
+                </Card>
+            }
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-muted-foreground">
+                Halaman <span class="font-medium text-foreground">@_result.Page</span> dari <span class="font-medium text-foreground">@_result.TotalPages</span> (@_result.TotalCount total pengumuman)
+            </p>
+            <Pagination Class="mx-0 w-auto"
+                        CurrentPage="_result.Page"
+                        TotalPages="_result.TotalPages"
+                        CurrentPageChanged="OnPageChanged" />
+        </div>
+    }
+</div>
+
+<Dialog @bind-Open="_dialogOpen">
+    <DialogContent Class="max-w-2xl">
+        <DialogHeader>
+            <DialogTitle>@(_editingId.HasValue ? "Edit Pengumuman" : "Buat Pengumuman Baru")</DialogTitle>
+            <DialogDescription>
+                Gunakan format Markdown untuk menebalkan teks, membuat daftar bullet, atau numbering.
+            </DialogDescription>
+        </DialogHeader>
+
+        <div class="space-y-4">
+            @if (!string.IsNullOrWhiteSpace(_formError))
+            {
+                <Alert Variant="AlertVariant.Destructive" Title="Gagal menyimpan">
+                    @_formError
+                </Alert>
+            }
+
+            <Field Label="Judul Pengumuman" Required="true" Error="@GetFieldError("title")">
+                <Input Value="@_formTitle"
+                       ValueChanged="v => _formTitle = v"
+                       Placeholder="Contoh: Jadwal Finalisasi BRF Q2" />
+            </Field>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <Field Label="Kategori" Required="true" Error="@GetFieldError("category")">
+                    <Select Value="@_formCategory" ValueChanged="v => _formCategory = v">
+                        @foreach (var cat in AnnouncementCategories.All)
+                        {
+                            <option @key="cat" value="@cat">@cat</option>
+                        }
+                    </Select>
+                </Field>
+
+                <Field Label="Berlaku Sampai (Opsional)">
+                    <Input Type="date"
+                           Value="@_formExpiresDate"
+                           ValueChanged="v => _formExpiresDate = v" />
+                </Field>
+            </div>
+
+            <Field Label="Isi Pengumuman (Markdown)" Required="true" Error="@GetFieldError("contentMarkdown")">
+                <MarkdownEditor Value="@_formContent" ValueChanged="v => _formContent = v" />
+            </Field>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div class="flex items-center justify-between rounded-md border px-3 py-2.5">
+                    <div>
+                        <p class="text-sm font-medium">Sematkan (Pin)</p>
+                        <p class="text-xs text-muted-foreground">Tampilkan di urutan paling atas.</p>
+                    </div>
+                    <Switch @bind-Checked="_formIsPinned" />
+                </div>
+
+                <div class="flex items-center justify-between rounded-md border px-3 py-2.5">
+                    <div>
+                        <p class="text-sm font-medium">Publikasikan</p>
+                        <p class="text-xs text-muted-foreground">Tampil ke seluruh pengguna.</p>
+                    </div>
+                    <Switch @bind-Checked="_formIsPublished" />
+                </div>
+            </div>
+        </div>
+
+        <DialogFooter>
+            <Button Variant="ButtonVariant.Outline" Disabled="_saving" OnClick="() => _dialogOpen = false">Batal</Button>
+            <Button IsLoading="_saving" OnClick="SaveAsync">Simpan</Button>
+        </DialogFooter>
+    </DialogContent>
+</Dialog>
+
+<AlertDialog @bind-IsOpen="_deleteDialogOpen">
+    <AlertDialogContent>
+        <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Pengumuman?</AlertDialogTitle>
+            <AlertDialogDescription>
+                Pengumuman "@_deleteTarget?.Title" akan dihapus permanen.
+            </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+            <Button Variant="ButtonVariant.Outline" Disabled="_deleting" OnClick="() => _deleteDialogOpen = false">Batal</Button>
+            <Button Variant="ButtonVariant.Destructive" IsLoading="_deleting" OnClick="ExecuteDeleteAsync">Ya, Hapus</Button>
+        </AlertDialogFooter>
+    </AlertDialogContent>
+</AlertDialog>

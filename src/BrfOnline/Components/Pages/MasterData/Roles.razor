@@ -1,6 +1,6 @@
 @attribute [Route(AppRoutes.MasterDataRoles)]
 @attribute [Authorize(Policy = Permissions.MasterDataAccess)]
-@inject IMasterDataService MasterDataService
+@inject IRolesService RolesService
 
 <PageTitle>Master Data Roles - BRF Online</PageTitle>
 
@@ -18,7 +18,7 @@
     private async Task<ApiResult<PagedResult<MasterCodeNameCrud.LookupRow>>> LoadPageAsync(
         MasterDataQuery query, CancellationToken ct)
     {
-        var res = await MasterDataService.GetRolesAsync(query, ct);
+        var res = await RolesService.GetRolesAsync(query, ct);
         if (!res.IsSuccess || res.Data is null)
         {
             return ApiResult<PagedResult<MasterCodeNameCrud.LookupRow>>.Failure(
@@ -37,7 +37,7 @@
     private async Task<ApiResult<MasterCodeNameCrud.LookupRow>> CreateAsync(
         string code, string name, string? description, bool isActive, CancellationToken ct)
     {
-        var res = await MasterDataService.CreateRoleAsync(new RoleUpsertRequest
+        var res = await RolesService.CreateRoleAsync(new RoleUpsertRequest
         {
             Code = code,
             Name = name,
@@ -53,7 +53,7 @@
     private async Task<ApiResult<MasterCodeNameCrud.LookupRow>> UpdateAsync(
         Guid id, string code, string name, string? description, bool isActive, CancellationToken ct)
     {
-        var res = await MasterDataService.UpdateRoleAsync(id, new RoleUpsertRequest
+        var res = await RolesService.UpdateRoleAsync(id, new RoleUpsertRequest
         {
             Code = code,
             Name = name,
@@ -67,7 +67,7 @@
     }
 
     private Task<ApiResult<bool>> DeleteAsync(Guid id, CancellationToken ct)
-        => MasterDataService.DeleteRoleAsync(id, ct);
+        => RolesService.DeleteRoleAsync(id, ct);
 
     private static MasterCodeNameCrud.LookupRow MapRow(RoleDto dto)
         => new(dto.Id, dto.Code, dto.Name, dto.Description, dto.IsActive);

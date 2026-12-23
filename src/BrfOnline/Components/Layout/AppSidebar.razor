@@ -24,6 +24,14 @@
                         </SidebarMenuButton>
                     </SidebarMenuItem>
 
+                    <SidebarMenuItem>
+                        <SidebarMenuButton Href="@AppRoutes.Announcements" IsActive="@IsPrefixRoute("announcements")"
+                                           Tooltip="Papan Pengumuman" Class="h-9 px-3">
+                            <Blazicon Svg="Lucide.Megaphone" class="size-4 shrink-0" />
+                            <span>Pengumuman</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+
                     <AuthorizeView Policy="BrfReadAny">
                         <SidebarMenuItem>
                             <SidebarMenuButton Href="@AppRoutes.BrfList" IsActive="@IsPrefixRoute("brf")"
@@ -101,6 +109,14 @@
                                                                       Class="h-9 gap-2 px-2.5 text-sm">
                                                     <Blazicon Svg="Lucide.Shield" class="size-4 shrink-0" />
                                                     <span>Roles</span>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton Href="@AppRoutes.MasterDataTimelines"
+                                                                      IsActive="@IsExactRoute("masterdata/timelines")"
+                                                                      Class="h-9 gap-2 px-2.5 text-sm">
+                                                    <Blazicon Svg="Lucide.Calendar" class="size-4 shrink-0" />
+                                                    <span>Timeline</span>
                                                 </SidebarMenuSubButton>
                                             </SidebarMenuSubItem>
                                         </SidebarMenuSub>

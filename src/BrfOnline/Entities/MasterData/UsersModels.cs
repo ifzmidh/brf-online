@@ -27,6 +27,7 @@ public class UsersAuth
 
     public required string PasswordHash { get; set; }
     public required string Otp { get; set; }
+    public DateTime? OtpExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

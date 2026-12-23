@@ -40,9 +40,9 @@ public partial class Index
 
         try
         {
-            var rolesTask = MasterDataService.GetActiveRolesAsync(_lifetimeCts.Token);
-            var deptsTask = MasterDataService.GetActiveDepartmentsAsync(_lifetimeCts.Token);
-            var usersTask = MasterDataService.GetUsersAsync(_query, _lifetimeCts.Token);
+            var rolesTask = RolesService.GetActiveRolesAsync(_lifetimeCts.Token);
+            var deptsTask = DepartmentsService.GetActiveDepartmentsAsync(_lifetimeCts.Token);
+            var usersTask = UsersService.GetUsersAsync(_query, _lifetimeCts.Token);
 
             await Task.WhenAll(rolesTask, deptsTask, usersTask);
 
@@ -73,7 +73,7 @@ public partial class Index
 
         try
         {
-            var res = await MasterDataService.GetUsersAsync(_query, _lifetimeCts.Token);
+            var res = await UsersService.GetUsersAsync(_query, _lifetimeCts.Token);
             ApplyUsersResult(res);
         }
         catch (OperationCanceledException)
@@ -119,7 +119,7 @@ public partial class Index
         try
         {
             await Task.Delay(250, cts.Token);
-            var res = await MasterDataService.GetUsersAsync(_query, cts.Token);
+            var res = await UsersService.GetUsersAsync(_query, cts.Token);
             if (cts.IsCancellationRequested) return;
             await InvokeAsync(() =>
             {
@@ -215,7 +215,7 @@ public partial class Index
         try
         {
             var res = _editingId.HasValue
-                ? await MasterDataService.UpdateUserAsync(_editingId.Value, new UpdateUserRequest
+                ? await UsersService.UpdateUserAsync(_editingId.Value, new UpdateUserRequest
                 {
                     FullName = _formFullName,
                     Email = _formEmail,
@@ -225,7 +225,7 @@ public partial class Index
                     Description = _formDescription,
                     IsActive = _formIsActive
                 }, _lifetimeCts.Token)
-                : await MasterDataService.CreateUserAsync(new CreateUserRequest
+                : await UsersService.CreateUserAsync(new CreateUserRequest
                 {
                     FullName = _formFullName,
                     Email = _formEmail,
@@ -274,7 +274,7 @@ public partial class Index
 
         try
         {
-            var res = await MasterDataService.DeleteUserAsync(_deleteTarget.Id, _lifetimeCts.Token);
+            var res = await UsersService.DeleteUserAsync(_deleteTarget.Id, _lifetimeCts.Token);
             _deleteDialogOpen = false;
 
             if (res.IsSuccess)

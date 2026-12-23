@@ -1,0 +1,17 @@
+@namespace BrfOnline.Components.Pages.Announcements.Partials
+
+<div class="@Shell.Cn("markdown-body text-sm leading-relaxed text-foreground/90", Class)">
+    @if (string.IsNullOrWhiteSpace(Content))
+    {
+        <p class="text-muted-foreground italic">Belum ada konten.</p>
+    }
+    else
+    {
+        @((MarkupString)MarkdownRenderer.ToSafeHtml(Content))
+    }
+</div>
+
+@code {
+    [Parameter] public string? Content { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

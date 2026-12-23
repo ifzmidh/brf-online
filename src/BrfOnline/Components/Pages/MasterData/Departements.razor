@@ -1,6 +1,6 @@
 @attribute [Route(AppRoutes.MasterDataDepartments)]
 @attribute [Authorize(Policy = Permissions.MasterDataAccess)]
-@inject IMasterDataService MasterDataService
+@inject IDepartmentsService DepartmentsService
 
 <PageTitle>Master Data Departemen - BRF Online</PageTitle>
 
@@ -18,7 +18,7 @@
     private async Task<ApiResult<PagedResult<MasterCodeNameCrud.LookupRow>>> LoadPageAsync(
         MasterDataQuery query, CancellationToken ct)
     {
-        var res = await MasterDataService.GetDepartmentsAsync(query, ct);
+        var res = await DepartmentsService.GetDepartmentsAsync(query, ct);
         if (!res.IsSuccess || res.Data is null)
         {
             return ApiResult<PagedResult<MasterCodeNameCrud.LookupRow>>.Failure(
@@ -37,7 +37,7 @@
     private async Task<ApiResult<MasterCodeNameCrud.LookupRow>> CreateAsync(
         string code, string name, string? description, bool isActive, CancellationToken ct)
     {
-        var res = await MasterDataService.CreateDepartmentAsync(new DepartmentUpsertRequest
+        var res = await DepartmentsService.CreateDepartmentAsync(new DepartmentUpsertRequest
         {
             Code = code,
             Name = name,
@@ -53,7 +53,7 @@
     private async Task<ApiResult<MasterCodeNameCrud.LookupRow>> UpdateAsync(
         Guid id, string code, string name, string? description, bool isActive, CancellationToken ct)
     {
-        var res = await MasterDataService.UpdateDepartmentAsync(id, new DepartmentUpsertRequest
+        var res = await DepartmentsService.UpdateDepartmentAsync(id, new DepartmentUpsertRequest
         {
             Code = code,
             Name = name,
@@ -67,7 +67,7 @@
     }
 
     private Task<ApiResult<bool>> DeleteAsync(Guid id, CancellationToken ct)
-        => MasterDataService.DeleteDepartmentAsync(id, ct);
+        => DepartmentsService.DeleteDepartmentAsync(id, ct);
 
     private static MasterCodeNameCrud.LookupRow MapRow(DepartmentDto dto)
         => new(dto.Id, dto.Code, dto.Name, dto.Description, dto.IsActive);
