@@ -137,7 +137,7 @@ namespace BrfOnline.Migrations
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
-                        .HasColumnType(\"nvarchar(500)\");
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -156,6 +156,124 @@ namespace BrfOnline.Migrations
                         .IsUnique();
 
                     b.ToTable("Departements");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.IBCDAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FormResponseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IBCDQuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SelectedOptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TextValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IBCDQuestionId");
+
+                    b.HasIndex("SelectedOptionId");
+
+                    b.HasIndex("FormResponseId", "IBCDQuestionId");
+
+                    b.ToTable("IBCDAnswers");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.IBCDQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("FormTemplateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ParentQuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentQuestionId");
+
+                    b.HasIndex("FormTemplateId", "ParentQuestionId", "OrderIndex");
+
+                    b.ToTable("IBCDQuestions");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.IBCDQuestionOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IBCDQuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IBCDQuestionId", "OrderIndex");
+
+                    b.ToTable("IBCDQuestionOptions");
                 });
 
             modelBuilder.Entity("BrfOnline.Entities.QuestionRatePriorities", b =>
@@ -239,7 +357,7 @@ namespace BrfOnline.Migrations
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
-                        .HasColumnType(\"nvarchar(500)\");
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -311,7 +429,7 @@ namespace BrfOnline.Migrations
 
                     b.Property<string>("Description")
                         .HasMaxLength(500)
-                        .HasColumnType(\"nvarchar(500)\");
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -353,7 +471,7 @@ namespace BrfOnline.Migrations
                     b.Property<string>("Otp")
                         .IsRequired()
                         .HasMaxLength(16)
-                        .HasColumnType(\"nvarchar(16)\");
+                        .HasColumnType("nvarchar(16)");
 
                     b.Property<DateTime?>("OtpExpiresAt")
                         .HasColumnType("datetime2");
@@ -703,6 +821,45 @@ namespace BrfOnline.Migrations
                     b.Navigation("SupportingData");
                 });
 
+            modelBuilder.Entity("BrfOnline.Entities.IBCDAnswer", b =>
+                {
+                    b.HasOne("BrfOnline.Entities.IBCDQuestion", "Question")
+                        .WithMany()
+                        .HasForeignKey("IBCDQuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BrfOnline.Entities.IBCDQuestionOption", "SelectedOption")
+                        .WithMany()
+                        .HasForeignKey("SelectedOptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Question");
+
+                    b.Navigation("SelectedOption");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.IBCDQuestion", b =>
+                {
+                    b.HasOne("BrfOnline.Entities.IBCDQuestion", "ParentQuestion")
+                        .WithMany("SubQuestions")
+                        .HasForeignKey("ParentQuestionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentQuestion");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.IBCDQuestionOption", b =>
+                {
+                    b.HasOne("BrfOnline.Entities.IBCDQuestion", "Question")
+                        .WithMany("Options")
+                        .HasForeignKey("IBCDQuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Question");
+                });
+
             modelBuilder.Entity("BrfOnline.Entities.RatePriorities", b =>
                 {
                     b.HasOne("BrfOnline.Entities.Brf", "Brf")
@@ -750,6 +907,28 @@ namespace BrfOnline.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.Departements", b =>
+                {
+                    b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.IBCDQuestion", b =>
+                {
+                    b.Navigation("Options");
+
+                    b.Navigation("SubQuestions");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.Roles", b =>
+                {
+                    b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("BrfOnline.Entities.Users", b =>
+                {
+                    b.Navigation("Auth");
                 });
 #pragma warning restore 612, 618
         }

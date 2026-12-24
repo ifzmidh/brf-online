@@ -16,6 +16,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
   public DbSet<RatePriorities> RatePriorities => Set<RatePriorities>();
   public DbSet<Announcement> Announcements => Set<Announcement>();
   public DbSet<Timeline> Timelines => Set<Timeline>();
+  public DbSet<IBCDQuestion> IBCDQuestions => Set<IBCDQuestion>();
+  public DbSet<IBCDQuestionOption> IBCDQuestionOptions => Set<IBCDQuestionOption>();
+  public DbSet<IBCDAnswer> IBCDAnswers => Set<IBCDAnswer>();
 
   public DbSet<Brf> Brfs => Set<Brf>();
 
@@ -106,6 +109,50 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
       entity.HasKey(x => x.Id);
       entity.HasIndex(x => new { x.Sequence }).IsUnique();
       entity.Property(x => x.Question).HasMaxLength(200);
+    });
+
+    modelBuilder.Entity<IBCDQuestion>(entity =>
+    {
+      entity.HasKey(x => x.Id);
+      entity.Property(x => x.Label).HasMaxLength(500);
+      entity.Property(x => x.Description).HasMaxLength(500);
+      entity.Property(x => x.Type)
+                  .HasConversion<string>()
+                  .HasMaxLength(30);
+      entity.HasIndex(x => new { x.FormTemplateId, x.ParentQuestionId, x.OrderIndex });
+
+      entity.HasOne(x => x.ParentQuestion)
+                  .WithMany(x => x.SubQuestions)
+                  .HasForeignKey(x => x.ParentQuestionId)
+                  .OnDelete(DeleteBehavior.Restrict);
+    });
+
+    modelBuilder.Entity<IBCDQuestionOption>(entity =>
+    {
+      entity.HasKey(x => x.Id);
+      entity.Property(x => x.Label).HasMaxLength(300);
+      entity.HasIndex(x => new { x.IBCDQuestionId, x.OrderIndex });
+
+      entity.HasOne(x => x.Question)
+                  .WithMany(x => x.Options)
+                  .HasForeignKey(x => x.IBCDQuestionId)
+                  .OnDelete(DeleteBehavior.Cascade);
+    });
+
+    modelBuilder.Entity<IBCDAnswer>(entity =>
+    {
+      entity.HasKey(x => x.Id);
+      entity.HasIndex(x => new { x.FormResponseId, x.IBCDQuestionId });
+
+      entity.HasOne(x => x.Question)
+                  .WithMany()
+                  .HasForeignKey(x => x.IBCDQuestionId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+      entity.HasOne(x => x.SelectedOption)
+                  .WithMany()
+                  .HasForeignKey(x => x.SelectedOptionId)
+                  .OnDelete(DeleteBehavior.Restrict);
     });
   }
 }
