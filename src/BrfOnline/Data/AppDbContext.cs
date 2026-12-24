@@ -29,6 +29,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
       entity.HasIndex(x => x.Code).IsUnique();
       entity.Property(x => x.Code).HasMaxLength(50);
       entity.Property(x => x.Name).HasMaxLength(150);
+      entity.Property(x => x.Description).HasMaxLength(500);
     });
 
     modelBuilder.Entity<Departements>(entity =>
@@ -37,20 +38,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
       entity.HasIndex(x => x.Code).IsUnique();
       entity.Property(x => x.Code).HasMaxLength(50);
       entity.Property(x => x.Name).HasMaxLength(150);
+      entity.Property(x => x.Description).HasMaxLength(500);
     });
 
     modelBuilder.Entity<Users>(entity =>
     {
       entity.HasKey(x => x.Id);
       entity.Property(x => x.FullName).HasMaxLength(150);
+      entity.Property(x => x.Description).HasMaxLength(500);
 
       entity.HasOne(x => x.Role)
-                  .WithMany()
+                  .WithMany(r => r.Users)
                   .HasForeignKey(x => x.RoleId)
                   .OnDelete(DeleteBehavior.Restrict);
 
       entity.HasOne(x => x.Department)
-                  .WithMany()
+                  .WithMany(d => d.Users)
                   .HasForeignKey(x => x.DepartmentId)
                   .OnDelete(DeleteBehavior.Restrict);
     });
@@ -60,9 +63,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
       entity.HasKey(x => x.Id);
       entity.HasIndex(x => x.Email).IsUnique();
       entity.Property(x => x.Email).HasMaxLength(256);
+      entity.Property(x => x.Otp).HasMaxLength(16);
 
       entity.HasOne(x => x.User)
-                  .WithOne()
+                  .WithOne(u => u.Auth)
                   .HasForeignKey<UsersAuth>(a => a.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
     });

@@ -136,7 +136,8 @@ namespace BrfOnline.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType(\"nvarchar(500)\");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -237,7 +238,8 @@ namespace BrfOnline.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType(\"nvarchar(500)\");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -308,7 +310,8 @@ namespace BrfOnline.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType(\"nvarchar(500)\");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -349,7 +352,8 @@ namespace BrfOnline.Migrations
 
                     b.Property<string>("Otp")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(16)
+                        .HasColumnType(\"nvarchar(16)\");
 
                     b.Property<DateTime?>("OtpExpiresAt")
                         .HasColumnType("datetime2");
@@ -721,13 +725,13 @@ namespace BrfOnline.Migrations
             modelBuilder.Entity("BrfOnline.Entities.Users", b =>
                 {
                     b.HasOne("BrfOnline.Entities.Departements", "Department")
-                        .WithMany()
+                        .WithMany("Users")
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("BrfOnline.Entities.Roles", "Role")
-                        .WithMany()
+                        .WithMany("Users")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -740,7 +744,7 @@ namespace BrfOnline.Migrations
             modelBuilder.Entity("BrfOnline.Entities.UsersAuth", b =>
                 {
                     b.HasOne("BrfOnline.Entities.Users", "User")
-                        .WithOne()
+                        .WithOne("Auth")
                         .HasForeignKey("BrfOnline.Entities.UsersAuth", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
